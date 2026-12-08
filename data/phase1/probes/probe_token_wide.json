@@ -1,0 +1,49 @@
+{
+  "probe": "token_wide_ohlcv_trades",
+  "mint": "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+  "pool": "3qCiZdvg6GeU9jr3f57het9FDVuKej4zv5ZeJhmDmpXL",
+  "tokens_ohlcv_hour": {
+    "status": 200,
+    "count": 192,
+    "earliest": "2025-09-25T05:00:00Z",
+    "latest": "2025-10-03T05:00:00Z"
+  },
+  "tokens_ohlcv_day": {
+    "status": 200,
+    "count": 11,
+    "earliest": "2025-09-25T00:00:00Z",
+    "latest": "2025-10-05T00:00:00Z"
+  },
+  "tokens_trades": {
+    "status": 200,
+    "count": 300,
+    "has_cursor": true,
+    "has_pool_id": true,
+    "sample_keys": [
+      "block_number",
+      "block_timestamp",
+      "from_token_address",
+      "from_token_amount",
+      "is_anomalous",
+      "kind",
+      "pool_address",
+      "pool_dex",
+      "price_from_in_currency_token",
+      "price_from_in_usd",
+      "price_to_in_currency_token",
+      "price_to_in_usd",
+      "to_token_address",
+      "to_token_amount",
+      "tx_from_address",
+      "tx_hash",
+      "volume_in_usd"
+    ]
+  },
+  "tokens_trades_range": {
+    "status": 200,
+    "count": 300,
+    "has_cursor": true,
+    "earliest": "2025-09-27T23:12:39Z",
+    "latest": "2025-09-28T05:24:41Z"
+  }
+}

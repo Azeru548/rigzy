@@ -1,0 +1,5 @@
+# Runtime
+httpx==0.29.0
+
+# Tests
+pytest==9.2.0

@@ -1,0 +1,14 @@
+{
+  "requests": 240,
+  "workers": 32,
+  "elapsed_s": 83.42,
+  "achieved_rps": 2.88,
+  "status_counts": {
+    "200": 240
+  },
+  "first_429_at_request": null,
+  "retry_after_values": [],
+  "latency_ms_median": 10777.3,
+  "latency_ms_p95": 12998.6,
+  "endpoint": "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/pools"
+}

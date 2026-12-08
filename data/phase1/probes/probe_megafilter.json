@@ -1,0 +1,46 @@
+{
+  "probe": "pools_megafilter",
+  "page1": {
+    "status": 200,
+    "count": 20,
+    "attr_keys": [
+      "address",
+      "base_token_price_native_currency",
+      "base_token_price_quote_token",
+      "base_token_price_usd",
+      "fdv_usd",
+      "market_cap_usd",
+      "name",
+      "pool_created_at",
+      "price_change_percentage",
+      "quote_token_price_base_token",
+      "quote_token_price_native_currency",
+      "quote_token_price_usd",
+      "reserve_in_usd",
+      "transactions",
+      "volume_usd"
+    ],
+    "created_dates": [
+      "2026-12-07"
+    ],
+    "newest": "2026-12-07T14:57:21Z",
+    "oldest_on_page": "2026-12-07T14:56:48Z"
+  },
+  "page3": {
+    "status": 200,
+    "count": 20,
+    "oldest_on_page": "2026-12-07T14:55:47Z",
+    "newest": "2026-12-07T14:56:11Z"
+  },
+  "filtered": {
+    "status": 200,
+    "count": 20,
+    "created_dates": [
+      "2024-11-07",
+      "2024-11-08",
+      "2024-11-13",
+      "2026-05-01"
+    ]
+  },
+  "verdict": "usable"
+}

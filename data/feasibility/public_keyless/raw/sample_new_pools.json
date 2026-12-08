@@ -1,0 +1,580 @@
+{
+  "data": [
+    {
+      "id": "solana_DrLgEWVR4HfHBaCm9kVz6WYkBoME8fRb8ftt6FnR5ZiL",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000000567433818564212356399062288793388891322573632609480781340468017",
+        "base_token_price_native_currency": "0.00000000929550980865749",
+        "quote_token_price_usd": "61.043862062920494149130656285439834263558609387",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.000000009295509809",
+        "quote_token_price_base_token": "107578822.526618",
+        "address": "DrLgEWVR4HfHBaCm9kVz6WYkBoME8fRb8ftt6FnR5ZiL",
+        "name": "$dog / SOL",
+        "pool_created_at": "2026-12-07T13:55:41Z",
+        "fdv_usd": "1134.8676372",
+        "market_cap_usd": null,
+        "price_change_percentage": {
+          "m5": "-68.756",
+          "m15": "-68.756",
+          "m30": "-68.756",
+          "h1": "-68.756",
+          "h6": "-68.756",
+          "h24": "-68.756"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 20,
+            "sells": 21,
+            "buyers": 10,
+            "sellers": 9,
+            "unique_traders": 10
+          },
+          "m15": {
+            "buys": 20,
+            "sells": 21,
+            "buyers": 10,
+            "sellers": 9,
+            "unique_traders": 10
+          },
+          "m30": {
+            "buys": 20,
+            "sells": 21,
+            "buyers": 10,
+            "sellers": 9,
+            "unique_traders": 10
+          },
+          "h1": {
+            "buys": 20,
+            "sells": 21,
+            "buyers": 10,
+            "sellers": 9,
+            "unique_traders": 10
+          },
+          "h6": {
+            "buys": 20,
+            "sells": 21,
+            "buyers": 10,
+            "sellers": 9,
+            "unique_traders": 10
+          },
+          "h24": {
+            "buys": 20,
+            "sells": 21,
+            "buyers": 10,
+            "sellers": 9,
+            "unique_traders": 10
+          }
+        },
+        "volume_usd": {
+          "m5": "526.7240766813",
+          "m15": "526.7240766813",
+          "m30": "526.7240766813",
+          "h1": "526.7240766813",
+          "h6": "526.7240766813",
+          "h24": "526.7240766813"
+        },
+        "reserve_in_usd": "464.7242"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_3anrpZ8Jkv1VD5qdPwYorMQwBXM2wpFzc4mN7ueQpump",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_EUuT4PorVpkWSTAUhgAPpEfHhS13NanTju9ZpDEACBS",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.00000149141891927518526153484090560061090278821200234401985709790817",
+        "base_token_price_native_currency": "0.0000000244453036962911",
+        "quote_token_price_usd": "61.010447560995737605844969188695378477260997609",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.0000000244453037",
+        "quote_token_price_base_token": "40907652.9555132",
+        "address": "EUuT4PorVpkWSTAUhgAPpEfHhS13NanTju9ZpDEACBS",
+        "name": "Jupiter / SOL",
+        "pool_created_at": "2026-12-07T13:55:32Z",
+        "fdv_usd": "2982.837838",
+        "market_cap_usd": null,
+        "price_change_percentage": {
+          "m5": "-12.792",
+          "m15": "-12.792",
+          "m30": "-12.792",
+          "h1": "-12.792",
+          "h6": "-12.792",
+          "h24": "-12.792"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 22,
+            "sells": 19,
+            "buyers": 9,
+            "sellers": 8,
+            "unique_traders": 9
+          },
+          "m15": {
+            "buys": 22,
+            "sells": 19,
+            "buyers": 9,
+            "sellers": 8,
+            "unique_traders": 9
+          },
+          "m30": {
+            "buys": 22,
+            "sells": 19,
+            "buyers": 9,
+            "sellers": 8,
+            "unique_traders": 9
+          },
+          "h1": {
+            "buys": 22,
+            "sells": 19,
+            "buyers": 9,
+            "sellers": 8,
+            "unique_traders": 9
+          },
+          "h6": {
+            "buys": 22,
+            "sells": 19,
+            "buyers": 9,
+            "sellers": 8,
+            "unique_traders": 9
+          },
+          "h24": {
+            "buys": 22,
+            "sells": 19,
+            "buyers": 9,
+            "sellers": 8,
+            "unique_traders": 9
+          }
+        },
+        "volume_usd": {
+          "m5": "130.3030332744",
+          "m15": "130.3030332744",
+          "m30": "130.3030332744",
+          "h1": "130.3030332744",
+          "h6": "130.3030332744",
+          "h24": "130.3030332744"
+        },
+        "reserve_in_usd": "1166.7325"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_38VVJnqFVfdVjFLsFB1ozowQ9cWsZ2gy7o5sMMutpump",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_Hxhf8LjpFqd3zNsqZLZc8FD6bD2JkN44ijHcVYXfkpnK",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.0000025730289961162373941355310735913357952998675118965951286555979",
+        "base_token_price_native_currency": "0.0000000673069265474089",
+        "quote_token_price_usd": "61.045585005754948214099775064063565899726655527",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.00000006730692655",
+        "quote_token_price_base_token": "14857311.8889277",
+        "address": "Hxhf8LjpFqd3zNsqZLZc8FD6bD2JkN44ijHcVYXfkpnK",
+        "name": "$BOTMAG / SOL",
+        "pool_created_at": "2026-12-07T13:55:28Z",
+        "fdv_usd": "5134.667684",
+        "market_cap_usd": null,
+        "price_change_percentage": {
+          "m5": "50.019",
+          "m15": "50.019",
+          "m30": "50.019",
+          "h1": "50.019",
+          "h6": "50.019",
+          "h24": "50.019"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 48,
+            "sells": 38,
+            "buyers": 11,
+            "sellers": 10,
+            "unique_traders": 11
+          },
+          "m15": {
+            "buys": 48,
+            "sells": 38,
+            "buyers": 11,
+            "sellers": 10,
+            "unique_traders": 11
+          },
+          "m30": {
+            "buys": 48,
+            "sells": 38,
+            "buyers": 11,
+            "sellers": 10,
+            "unique_traders": 11
+          },
+          "h1": {
+            "buys": 48,
+            "sells": 38,
+            "buyers": 11,
+            "sellers": 10,
+            "unique_traders": 11
+          },
+          "h6": {
+            "buys": 48,
+            "sells": 38,
+            "buyers": 11,
+            "sellers": 10,
+            "unique_traders": 11
+          },
+          "h24": {
+            "buys": 48,
+            "sells": 38,
+            "buyers": 11,
+            "sellers": 10,
+            "unique_traders": 11
+          }
+        },
+        "volume_usd": {
+          "m5": "349.8305884409",
+          "m15": "349.8305884409",
+          "m30": "349.8305884409",
+          "h1": "349.8305884409",
+          "h6": "349.8305884409",
+          "h24": "349.8305884409"
+        },
+        "reserve_in_usd": "2316.409"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_EWf3i7ucWqb6hvjRGMMBAgajzzsirHtSED1c79AUpump",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    }
+  ],
+  "included": [
+    {
+      "id": "solana_3anrpZ8Jkv1VD5qdPwYorMQwBXM2wpFzc4mN7ueQpump",
+      "type": "token",
+      "attributes": {
+        "address": "3anrpZ8Jkv1VD5qdPwYorMQwBXM2wpFzc4mN7ueQpump",
+        "name": "teddy the dog",
+        "symbol": "$dog",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/7i6ee1rglbiy8d0zxgsn9mvktna6",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token",
+      "attributes": {
+        "address": "So11111111111111111111111111111111111111112",
+        "name": "Wrapped SOL",
+        "symbol": "SOL",
+        "decimals": 9,
+        "image_url": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+        "coingecko_coin_id": "wrapped-solana"
+      }
+    },
+    {
+      "id": "pump-fun",
+      "type": "dex",
+      "attributes": {
+        "name": "Pump.fun"
+      }
+    },
+    {
+      "id": "solana_38VVJnqFVfdVjFLsFB1ozowQ9cWsZ2gy7o5sMMutpump",
+      "type": "token",
+      "attributes": {
+        "address": "38VVJnqFVfdVjFLsFB1ozowQ9cWsZ2gy7o5sMMutpump",
+        "name": "2011 Jupiter incident",
+        "symbol": "Jupiter",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/6851ivqlcnzcthv87ttnt57c4ckf",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_EWf3i7ucWqb6hvjRGMMBAgajzzsirHtSED1c79AUpump",
+      "type": "token",
+      "attributes": {
+        "address": "EWf3i7ucWqb6hvjRGMMBAgajzzsirHtSED1c79AUpump",
+        "name": "Bot Magnet",
+        "symbol": "$BOTMAG",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/7eyye2cdrynn720z66u7aay83p9t",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_ty2skPT6rLqfk9pgMDByyTsYKmaEh5UYT4Fy7Ufpump",
+      "type": "token",
+      "attributes": {
+        "address": "ty2skPT6rLqfk9pgMDByyTsYKmaEh5UYT4Fy7Ufpump",
+        "name": "MoonGoat",
+        "symbol": "MGOAT",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/zdget2pun1ku6gu7a3662p8rk9ok",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_2ttfYyqAWBvjpEPBotgnGCobBzckvCp5Nuq6XRdJ3Dvv",
+      "type": "token",
+      "attributes": {
+        "address": "2ttfYyqAWBvjpEPBotgnGCobBzckvCp5Nuq6XRdJ3Dvv",
+        "name": "RothSol",
+        "symbol": "Roth",
+        "decimals": 6,
+        "image_url": null,
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "pumpswap",
+      "type": "dex",
+      "attributes": {
+        "name": "PumpSwap"
+      }
+    },
+    {
+      "id": "solana_8jNEAwMpgZxz8QnW3Mm21ph7g9qdFMGHYCkDp2Kxpump",
+      "type": "token",
+      "attributes": {
+        "address": "8jNEAwMpgZxz8QnW3Mm21ph7g9qdFMGHYCkDp2Kxpump",
+        "name": "no buy",
+        "symbol": "Lone",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/6ajaaln9i55bb86eztq6l7tt6mej",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_BuZnXmA1gccvNRbFLm5GQnYjjN5gDs29m5B7op57pump",
+      "type": "token",
+      "attributes": {
+        "address": "BuZnXmA1gccvNRbFLm5GQnYjjN5gDs29m5B7op57pump",
+        "name": "DICE",
+        "symbol": "DICE",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/hs7o3uew03yes6qa1wip0gxu4ix7",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_CsVi1aShdeh1ufQLf9iyUR3oyppXpJADdQ2WmM6opump",
+      "type": "token",
+      "attributes": {
+        "address": "CsVi1aShdeh1ufQLf9iyUR3oyppXpJADdQ2WmM6opump",
+        "name": "Incredibles 3",
+        "symbol": "I3",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/5id3icdai0zigai2vwbqdcox8lw1",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+      "type": "token",
+      "attributes": {
+        "address": "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+        "name": "AMC Entertainment - Backpack Securities",
+        "symbol": "AMC",
+        "decimals": 6,
+        "image_url": "https://coin-images.coingecko.com/coins/images/102176746/large/backpack_securities.png?1788634647",
+        "coingecko_coin_id": "amc-entertainment-backpack-securities"
+      }
+    },
+    {
+      "id": "solana_DrEUc8e5TevuYGDJ3UMpZ1s3RPXJiehK5SqwQYzqpump",
+      "type": "token",
+      "attributes": {
+        "address": "DrEUc8e5TevuYGDJ3UMpZ1s3RPXJiehK5SqwQYzqpump",
+        "name": "attention",
+        "symbol": "att",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/5ivt114wdhr31imm2et1ihjnnfhz",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_8e3bA6kfRZtcCHBwvZJHFHSdDHZwCycwLj3fiYtFmSA5",
+      "type": "token",
+      "attributes": {
+        "address": "8e3bA6kfRZtcCHBwvZJHFHSdDHZwCycwLj3fiYtFmSA5",
+        "name": "R.I.P. Michael Caine",
+        "symbol": ":-)",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/u1083csu1a19pxndzldb05kycukj",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_LqrZrR4wtJiuZmqRrbwYBKYJ75VtbjxAUEBVLRnUd4C",
+      "type": "token",
+      "attributes": {
+        "address": "LqrZrR4wtJiuZmqRrbwYBKYJ75VtbjxAUEBVLRnUd4C",
+        "name": "Bong Packs",
+        "symbol": "BNGPK",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/una9u5gfwbt9wip9v2gmtl5td46u",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_FZJrrobMeGEeJ4ep5VZL6kz49CJso3BCY4LUqXVGpump",
+      "type": "token",
+      "attributes": {
+        "address": "FZJrrobMeGEeJ4ep5VZL6kz49CJso3BCY4LUqXVGpump",
+        "name": "Gcoin",
+        "symbol": "Btc",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/5johcxa14jx1ehcv1yn1v3rt4zzl",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token",
+      "attributes": {
+        "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "name": "USD Coin",
+        "symbol": "USDC",
+        "decimals": 6,
+        "image_url": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+        "coingecko_coin_id": "usd-coin"
+      }
+    },
+    {
+      "id": "solana_9W73Biv8Vagy9dtd6JbjE4Ycmf4YSgv8FK6mJQmjpump",
+      "type": "token",
+      "attributes": {
+        "address": "9W73Biv8Vagy9dtd6JbjE4Ycmf4YSgv8FK6mJQmjpump",
+        "name": "teddy the dog",
+        "symbol": "$dog",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/9315pumnpdp2zdkaqwewkl1q2ni9",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_4kko1551YrMjJQPyJjMpbQM8yLHewkrtxCa9dNYGpump",
+      "type": "token",
+      "attributes": {
+        "address": "4kko1551YrMjJQPyJjMpbQM8yLHewkrtxCa9dNYGpump",
+        "name": "goku coin",
+        "symbol": "sol",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/dfpkse8g98qezkps9wz4hpnnreql",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_8ZjDSSAEhrgeDWTS6RFXmn38JZqEEsxRbR3Jz43opump",
+      "type": "token",
+      "attributes": {
+        "address": "8ZjDSSAEhrgeDWTS6RFXmn38JZqEEsxRbR3Jz43opump",
+        "name": "HASHCASH",
+        "symbol": "HASH",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/ik9hahr7j61fo7ayhdcj3txs0llm",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_GU6hEZeP8xBfVQfSxakGEgvtHriqHaGcxA43xHY3pump",
+      "type": "token",
+      "attributes": {
+        "address": "GU6hEZeP8xBfVQfSxakGEgvtHriqHaGcxA43xHY3pump",
+        "name": "ChAiNliNk",
+        "symbol": "ChainLINK",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/wkwvrvy24adnvyzps1ounbpa4zam",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_8XUwiuMEHkcNTijfBEu872ek2SCe4YxWSR2kwPPpump",
+      "type": "token",
+      "attributes": {
+        "address": "8XUwiuMEHkcNTijfBEu872ek2SCe4YxWSR2kwPPpump",
+        "name": "PAW AND ORDER",
+        "symbol": "PAWORDER",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/te11x8f5xqzusdt7g9tl4odj34rk",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_D3hJ77V8zVhriSJEZy8QWbWjQ8BvNbLFHwzVoFuYjz6v",
+      "type": "token",
+      "attributes": {
+        "address": "D3hJ77V8zVhriSJEZy8QWbWjQ8BvNbLFHwzVoFuYjz6v",
+        "name": "Schröders",
+        "symbol": "Schröders",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/h6lk70fp2czrvzzlcplb5utg9wuv",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "meteora-damm-v2",
+      "type": "dex",
+      "attributes": {
+        "name": "Meteora DAMM V2"
+      }
+    },
+    {
+      "id": "meteora-dbc",
+      "type": "dex",
+      "attributes": {
+        "name": "Meteora DBC"
+      }
+    }
+  ]
+}

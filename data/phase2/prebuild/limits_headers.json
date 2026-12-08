@@ -1,0 +1,71 @@
+{
+  "header_names_seen": [
+    "accept-ranges",
+    "access-control-allow-headers",
+    "access-control-allow-methods",
+    "access-control-allow-origin",
+    "access-control-expose-headers",
+    "access-control-request-method",
+    "cache-control",
+    "cf-cache-status",
+    "cf-ray",
+    "connection",
+    "content-encoding",
+    "content-length",
+    "content-security-policy",
+    "content-security-policy-report-only",
+    "content-type",
+    "cross-origin-opener-policy",
+    "cross-origin-resource-policy",
+    "date",
+    "etag",
+    "permissions-policy",
+    "referrer-policy",
+    "server",
+    "strict-transport-security",
+    "vary",
+    "x-content-type-options",
+    "x-frame-options",
+    "x-permitted-cross-domain-policies",
+    "x-request-id",
+    "x-runtime",
+    "x-xss-protection"
+  ],
+  "usage_headers": {},
+  "probes": [
+    {
+      "probe": "ping",
+      "status": 200,
+      "usage_headers": {},
+      "body_keys": [
+        "gecko_says"
+      ]
+    },
+    {
+      "probe": "pool_detail",
+      "status": 200,
+      "usage_headers": {},
+      "body_keys": [
+        "data",
+        "included"
+      ]
+    },
+    {
+      "probe": "ohlcv_hour",
+      "status": 200,
+      "usage_headers": {},
+      "body_keys": [
+        "data",
+        "meta"
+      ]
+    },
+    {
+      "probe": "token_pools",
+      "status": 200,
+      "usage_headers": {},
+      "body_keys": [
+        "data"
+      ]
+    }
+  ]
+}

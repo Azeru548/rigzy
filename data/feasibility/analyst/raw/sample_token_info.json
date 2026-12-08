@@ -1,0 +1,66 @@
+{
+  "data": {
+    "id": "solana_CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+    "type": "token",
+    "attributes": {
+      "address": "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+      "name": "Pois",
+      "symbol": "Pois",
+      "decimals": 6,
+      "image_url": "https://coin-images.coingecko.com/coins/images/102180479/large/18vhobd3fdm3lqkc24j7aardr33i.?1795935813",
+      "image": {
+        "thumb": "https://coin-images.coingecko.com/coins/images/102180479/thumb/18vhobd3fdm3lqkc24j7aardr33i.?1795935813",
+        "small": "https://coin-images.coingecko.com/coins/images/102180479/small/18vhobd3fdm3lqkc24j7aardr33i.?1795935813",
+        "large": "https://coin-images.coingecko.com/coins/images/102180479/large/18vhobd3fdm3lqkc24j7aardr33i.?1795935813"
+      },
+      "banner_image_url": null,
+      "coingecko_coin_id": "pois",
+      "websites": [
+        "https://poiscto.com"
+      ],
+      "discord_url": null,
+      "farcaster_url": null,
+      "zora_url": null,
+      "telegram_handle": "poisportal",
+      "twitter_handle": "poisworld",
+      "description": "",
+      "gt_score": 83.37662337662339,
+      "gt_score_details": {
+        "pool": 77.143,
+        "transaction": 100.0,
+        "creation": 100.0,
+        "info": 100.0,
+        "holders": 80.0
+      },
+      "gt_verified": true,
+      "categories": [
+        "Pump Fun"
+      ],
+      "gt_category_ids": [
+        "pump-fun"
+      ],
+      "holders": {
+        "count": 6256,
+        "distribution_percentage": {
+          "top_10": "26.7211",
+          "11_20": "14.5543",
+          "21_40": "14.8268",
+          "rest": "43.8978"
+        },
+        "last_updated": "2026-12-07T14:25:39Z"
+      },
+      "mint_authority": "no",
+      "freeze_authority": "no",
+      "is_honeypot": "unknown",
+      "is_nsfw": false,
+      "developer_address": "61XWDyr7MNBnpCAarozXfLHDwadPn5poUdSmF1anfTer",
+      "developer_holding_percentage": "0.0",
+      "launchpad_details": {
+        "graduation_percentage": 100.0,
+        "completed": true,
+        "completed_at": "2025-09-25T05:26:21.000Z",
+        "migrated_destination_pool_address": "3qCiZdvg6GeU9jr3f57het9FDVuKej4zv5ZeJhmDmpXL"
+      }
+    }
+  }
+}

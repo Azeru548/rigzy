@@ -1,0 +1,36 @@
+{
+  "probe": "minute_second_ohlcv",
+  "pool": "DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc",
+  "minute_agg1": {
+    "status": 200,
+    "count": 1000,
+    "earliest": "2026-12-06T22:18:00Z",
+    "latest": "2026-12-07T14:57:00Z",
+    "span_hours": 16.65,
+    "page2_count": 1000,
+    "page2_earliest": "2026-12-06T05:38:00Z",
+    "page_reaches_creation": true
+  },
+  "minute_agg5": {
+    "status": 200,
+    "count": 1000,
+    "earliest": "2026-12-04T03:35:00Z",
+    "latest": "2026-12-07T14:55:00Z",
+    "span_hours": 83.33,
+    "page2_count": 685,
+    "page2_earliest": "2026-12-01T14:40:00Z",
+    "page_reaches_creation": true
+  },
+  "second_agg1": {
+    "status": 200,
+    "count": 1000,
+    "earliest": "2026-12-07T14:32:08Z",
+    "latest": "2026-12-07T14:57:29Z",
+    "span_hours": 0.42,
+    "page2_count": 1000,
+    "page2_earliest": "2026-12-07T14:06:53Z",
+    "page_reaches_creation": true
+  },
+  "pool_created_at": "2026-12-01T14:40:19Z",
+  "verdict": "see per-timeframe page_reaches_creation"
+}

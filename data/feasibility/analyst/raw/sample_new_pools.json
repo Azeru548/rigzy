@@ -1,0 +1,597 @@
+{
+  "data": [
+    {
+      "id": "solana_8QF4yahdTGXkHG8f3xLQZtdryeCkRRwjz4KmPcXzSucq",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.0000018374477103756337134676083329872947487996724561845523788325728",
+        "base_token_price_native_currency": "0.0000000300928492890666",
+        "quote_token_price_usd": "61.05927998792795229459442791025791136005199463",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.00000003009284929",
+        "quote_token_price_base_token": "33230485.7673721",
+        "address": "8QF4yahdTGXkHG8f3xLQZtdryeCkRRwjz4KmPcXzSucq",
+        "name": "UNIVERSAL / SOL",
+        "pool_created_at": "2026-12-07T14:22:54Z",
+        "fdv_usd": "1837.44771",
+        "market_cap_usd": null,
+        "price_change_percentage": {
+          "m5": "-51.98",
+          "m15": "-51.98",
+          "m30": "-51.98",
+          "h1": "-51.98",
+          "h6": "-51.98",
+          "h24": "-51.98"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 15,
+            "sells": 9,
+            "buyers": 13,
+            "sellers": 8,
+            "unique_traders": 14
+          },
+          "m15": {
+            "buys": 15,
+            "sells": 9,
+            "buyers": 13,
+            "sellers": 8,
+            "unique_traders": 14
+          },
+          "m30": {
+            "buys": 15,
+            "sells": 9,
+            "buyers": 13,
+            "sellers": 8,
+            "unique_traders": 14
+          },
+          "h1": {
+            "buys": 15,
+            "sells": 9,
+            "buyers": 13,
+            "sellers": 8,
+            "unique_traders": 14
+          },
+          "h6": {
+            "buys": 15,
+            "sells": 9,
+            "buyers": 13,
+            "sellers": 8,
+            "unique_traders": 14
+          },
+          "h24": {
+            "buys": 15,
+            "sells": 9,
+            "buyers": 13,
+            "sellers": 8,
+            "unique_traders": 14
+          }
+        },
+        "volume_usd": {
+          "m5": "2266.1750077486",
+          "m15": "2266.1750077486",
+          "m30": "2266.1750077486",
+          "h1": "2266.1750077486",
+          "h6": "2266.1750077486",
+          "h24": "2266.1750077486"
+        },
+        "reserve_in_usd": "1541.6918"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_5JNf7BRcRzNKnc3HbVuEzhPiDPudDYzNDFFf5tnJCdWQ",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_AMBvU2xtRSdntA3GnwV7m2ZerkYFVxA7GAVLKGqQYuxd",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000013646328327937371707678951938475071368916638988214871194579894",
+        "base_token_price_native_currency": "0.000000223630242850136",
+        "quote_token_price_usd": "61.059239998023680234616233176396250785704968455",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.0000002236302429",
+        "quote_token_price_base_token": "4471667.10215551",
+        "address": "AMBvU2xtRSdntA3GnwV7m2ZerkYFVxA7GAVLKGqQYuxd",
+        "name": "Christmas / SOL",
+        "pool_created_at": "2026-12-07T14:22:51Z",
+        "fdv_usd": "13654.6666673093",
+        "market_cap_usd": null,
+        "price_change_percentage": {
+          "m5": "2.224",
+          "m15": "2.224",
+          "m30": "2.224",
+          "h1": "2.224",
+          "h6": "2.224",
+          "h24": "2.224"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 33,
+            "sells": 5,
+            "buyers": 33,
+            "sellers": 5,
+            "unique_traders": 34
+          },
+          "m15": {
+            "buys": 33,
+            "sells": 5,
+            "buyers": 33,
+            "sellers": 5,
+            "unique_traders": 34
+          },
+          "m30": {
+            "buys": 33,
+            "sells": 5,
+            "buyers": 33,
+            "sellers": 5,
+            "unique_traders": 34
+          },
+          "h1": {
+            "buys": 33,
+            "sells": 5,
+            "buyers": 33,
+            "sellers": 5,
+            "unique_traders": 34
+          },
+          "h6": {
+            "buys": 33,
+            "sells": 5,
+            "buyers": 33,
+            "sellers": 5,
+            "unique_traders": 34
+          },
+          "h24": {
+            "buys": 33,
+            "sells": 5,
+            "buyers": 33,
+            "sellers": 5,
+            "unique_traders": 34
+          }
+        },
+        "volume_usd": {
+          "m5": "1013.08027564",
+          "m15": "1013.08027564",
+          "m30": "1013.08027564",
+          "h1": "1013.08027564",
+          "h6": "1013.08027564",
+          "h24": "1013.08027564"
+        },
+        "reserve_in_usd": "25583.4231"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_FRZZWoWR2qnLqUtT8MbzXmzR75mqA53dhPm886pcnGbC",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pumpswap",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_8AwyqvJrBpoR22E6s9CAjkYenMyrrQrGxseaZSb9unS2",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000008693518542351245647784776502428566292610688528545226750049934",
+        "base_token_price_native_currency": "0.000000137118181042406",
+        "quote_token_price_usd": "61.059239998023680234616233176396250785704968455",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.000000137118181",
+        "quote_token_price_base_token": "7292978.89162294",
+        "address": "8AwyqvJrBpoR22E6s9CAjkYenMyrrQrGxseaZSb9unS2",
+        "name": "UNIVERSAL / SOL",
+        "pool_created_at": "2026-12-07T14:22:49Z",
+        "fdv_usd": "7924.25645",
+        "market_cap_usd": null,
+        "price_change_percentage": {
+          "m5": "267.204",
+          "m15": "267.204",
+          "m30": "267.204",
+          "h1": "267.204",
+          "h6": "267.204",
+          "h24": "267.204"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 42,
+            "sells": 12,
+            "buyers": 36,
+            "sellers": 10,
+            "unique_traders": 36
+          },
+          "m15": {
+            "buys": 42,
+            "sells": 12,
+            "buyers": 36,
+            "sellers": 10,
+            "unique_traders": 36
+          },
+          "m30": {
+            "buys": 42,
+            "sells": 12,
+            "buyers": 36,
+            "sellers": 10,
+            "unique_traders": 36
+          },
+          "h1": {
+            "buys": 42,
+            "sells": 12,
+            "buyers": 36,
+            "sellers": 10,
+            "unique_traders": 36
+          },
+          "h6": {
+            "buys": 42,
+            "sells": 12,
+            "buyers": 36,
+            "sellers": 10,
+            "unique_traders": 36
+          },
+          "h24": {
+            "buys": 42,
+            "sells": 12,
+            "buyers": 36,
+            "sellers": 10,
+            "unique_traders": 36
+          }
+        },
+        "volume_usd": {
+          "m5": "3784.2205511731",
+          "m15": "3784.2205511731",
+          "m30": "3784.2205511731",
+          "h1": "3784.2205511731",
+          "h6": "3784.2205511731",
+          "h24": "3784.2205511731"
+        },
+        "reserve_in_usd": "2035.1912"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_6s4KV7dVEKCQcztitTMbbdy4fY39HFX458ZFo1ZEqBHU",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    }
+  ],
+  "included": [
+    {
+      "id": "solana_5JNf7BRcRzNKnc3HbVuEzhPiDPudDYzNDFFf5tnJCdWQ",
+      "type": "token",
+      "attributes": {
+        "address": "5JNf7BRcRzNKnc3HbVuEzhPiDPudDYzNDFFf5tnJCdWQ",
+        "name": "Universal Coin",
+        "symbol": "UNIVERSAL",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/xnhiba1ykaglxn3q196hd5mp0hyn",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token",
+      "attributes": {
+        "address": "So11111111111111111111111111111111111111112",
+        "name": "Wrapped SOL",
+        "symbol": "SOL",
+        "decimals": 9,
+        "image_url": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+        "coingecko_coin_id": "wrapped-solana"
+      }
+    },
+    {
+      "id": "pump-fun",
+      "type": "dex",
+      "attributes": {
+        "name": "Pump.fun"
+      }
+    },
+    {
+      "id": "solana_FRZZWoWR2qnLqUtT8MbzXmzR75mqA53dhPm886pcnGbC",
+      "type": "token",
+      "attributes": {
+        "address": "FRZZWoWR2qnLqUtT8MbzXmzR75mqA53dhPm886pcnGbC",
+        "name": "Christmas",
+        "symbol": "Christmas",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/fxh31rzo102yygj8d72hkj96e4vi",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "pumpswap",
+      "type": "dex",
+      "attributes": {
+        "name": "PumpSwap"
+      }
+    },
+    {
+      "id": "solana_6s4KV7dVEKCQcztitTMbbdy4fY39HFX458ZFo1ZEqBHU",
+      "type": "token",
+      "attributes": {
+        "address": "6s4KV7dVEKCQcztitTMbbdy4fY39HFX458ZFo1ZEqBHU",
+        "name": "Universal Coin",
+        "symbol": "UNIVERSAL",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/a9ewjs2b1w1b5f54f6yqr88qc18t",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_4pUWaLk8XYBFjMyUX2nx91u4iyVcsswLg9e2TXnFpump",
+      "type": "token",
+      "attributes": {
+        "address": "4pUWaLk8XYBFjMyUX2nx91u4iyVcsswLg9e2TXnFpump",
+        "name": "Universal Coin",
+        "symbol": "UNIVERSAL",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/qsog5196llws6vld0tv9udkk7dli",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_F9LRD99x6MnsaUH5omDHG4M5Ei4QkNo9jhuPcS1pkDYu",
+      "type": "token",
+      "attributes": {
+        "address": "F9LRD99x6MnsaUH5omDHG4M5Ei4QkNo9jhuPcS1pkDYu",
+        "name": "Universal Coin",
+        "symbol": "UNIVERSAL",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/rnnkll9phsseo1iv2esamdlz429q",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_DTyaMozjFyYBmNXvEoq3jwYPu6k3n5QipdN5B4ynpump",
+      "type": "token",
+      "attributes": {
+        "address": "DTyaMozjFyYBmNXvEoq3jwYPu6k3n5QipdN5B4ynpump",
+        "name": "USMS",
+        "symbol": "USMS",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/g1xr3xfavwt1qiw3uylz19im3amp",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_7U5uc26mR2QsfjrLyt3Uo4LcGPNjHtjzNo5a4VU7pump",
+      "type": "token",
+      "attributes": {
+        "address": "7U5uc26mR2QsfjrLyt3Uo4LcGPNjHtjzNo5a4VU7pump",
+        "name": "Universal Coin",
+        "symbol": "UNIVERSAL",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/chy8dyj4hv3ltqq2kwvng7wnnne6",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_5MmTSJX6h3m4nwnW72fprMmwwoH1K54mrzEdNEnjpump",
+      "type": "token",
+      "attributes": {
+        "address": "5MmTSJX6h3m4nwnW72fprMmwwoH1K54mrzEdNEnjpump",
+        "name": "speed",
+        "symbol": "$BWIZ",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/j3sb5zywclk057qkuwmgyjth97ya",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token",
+      "attributes": {
+        "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "name": "USD Coin",
+        "symbol": "USDC",
+        "decimals": 6,
+        "image_url": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
+        "coingecko_coin_id": "usd-coin"
+      }
+    },
+    {
+      "id": "solana_2J39CQh7PRXBP8PifoJbDvQsaj7LjCJ18YYrPcTMpump",
+      "type": "token",
+      "attributes": {
+        "address": "2J39CQh7PRXBP8PifoJbDvQsaj7LjCJ18YYrPcTMpump",
+        "name": "laptop",
+        "symbol": "lptp",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/xy6x2wwaujg9yapk3mybymrbkgj6",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_FkJz9QL3op5Ygonc495k3edSxaK8Pk6CjgEDMfFGpump",
+      "type": "token",
+      "attributes": {
+        "address": "FkJz9QL3op5Ygonc495k3edSxaK8Pk6CjgEDMfFGpump",
+        "name": "$ANSEM",
+        "symbol": "$ANSEM",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/p6csch5m485c5oggue6910hhjbw9",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_Vxr7dMtK2kz5PdUVRT3xUhvPzwmtuCUfF1LWZJH5TwD",
+      "type": "token",
+      "attributes": {
+        "address": "Vxr7dMtK2kz5PdUVRT3xUhvPzwmtuCUfF1LWZJH5TwD",
+        "name": "QuantDoge",
+        "symbol": "QuantDoge",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/wn7o0v3gl02xlsskn0sm9qx7ti40",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_HmNPVXxPvuvxStLx8HfAnqhs4nMvD3G5umisuDAk5FFT",
+      "type": "token",
+      "attributes": {
+        "address": "HmNPVXxPvuvxStLx8HfAnqhs4nMvD3G5umisuDAk5FFT",
+        "name": "Quantum Resistant Milkers",
+        "symbol": "QRM",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/ihys44o18gbk9f38fdpi7x85f8ht",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+      "type": "token",
+      "attributes": {
+        "address": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+        "name": "Wrapped BTC (Wormhole)",
+        "symbol": "WBTC",
+        "decimals": 8,
+        "image_url": "https://coin-images.coingecko.com/coins/images/23004/large/WBTC_wh_small.png?1696522299",
+        "coingecko_coin_id": "wrapped-btc-wormhole"
+      }
+    },
+    {
+      "id": "solana_9mdivEaGTdunbBMn4VSMbrcKCpT9SgsnzQ7o8Q4hpump",
+      "type": "token",
+      "attributes": {
+        "address": "9mdivEaGTdunbBMn4VSMbrcKCpT9SgsnzQ7o8Q4hpump",
+        "name": "ASK THE HEAD CHEF",
+        "symbol": "CHEF",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/w3oxmi1a75t9cy4pivrz78s1xtw0",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_5nZD7dCneMwaRXxXFxYkdjZHGPhyNVEcpzFy7niepump",
+      "type": "token",
+      "attributes": {
+        "address": "5nZD7dCneMwaRXxXFxYkdjZHGPhyNVEcpzFy7niepump",
+        "name": "Carwash",
+        "symbol": "crws",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/a76x5be3qocbw7ugmng57ejdpqnf",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_apsiNBKgm8w99jFbmDSPsjRqStQUyoCViLGLGo1pump",
+      "type": "token",
+      "attributes": {
+        "address": "apsiNBKgm8w99jFbmDSPsjRqStQUyoCViLGLGo1pump",
+        "name": "beer",
+        "symbol": "beer",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/2803m3fanjll3i7jb844dpsb499l",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_7DbvRuNRgNCiN1TxawBPdhyaf16RZ4BqiXRZuvJ8pump",
+      "type": "token",
+      "attributes": {
+        "address": "7DbvRuNRgNCiN1TxawBPdhyaf16RZ4BqiXRZuvJ8pump",
+        "name": "PumpFrog",
+        "symbol": "PumpFrog",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/weu7ayoodmzbtc6hs9c5kasu9yqj",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_6WBSHa8ySLLiMzKSQERs7xAqx1oafnukGruNUTQ8pump",
+      "type": "token",
+      "attributes": {
+        "address": "6WBSHa8ySLLiMzKSQERs7xAqx1oafnukGruNUTQ8pump",
+        "name": "BASALT",
+        "symbol": "$BASALT",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/1192tfd6qxbnd1sr2n7a1gf75h7w",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_HeacwFM4qAcnQ62xeX1eyT5fMdHwFrXNzDVSzzDhpump",
+      "type": "token",
+      "attributes": {
+        "address": "HeacwFM4qAcnQ62xeX1eyT5fMdHwFrXNzDVSzzDhpump",
+        "name": "Emma &amp; Nora",
+        "symbol": "NUANCELABS",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/nneupgq8dgjs82hi7cdkqob41611",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_SxDm8gFeNMTDHDcPf5di3DxwLZsqdX2mSXPHEiRy9fy",
+      "type": "token",
+      "attributes": {
+        "address": "SxDm8gFeNMTDHDcPf5di3DxwLZsqdX2mSXPHEiRy9fy",
+        "name": "Robin Hood",
+        "symbol": "FOX",
+        "decimals": 6,
+        "image_url": "https://assets.geckoterminal.com/72qjqfd311zn6gtp085r384kk7cl",
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "meteora-dbc",
+      "type": "dex",
+      "attributes": {
+        "name": "Meteora DBC"
+      }
+    },
+    {
+      "id": "solana_6PA6kihediryJnE2swtKD9635zqY68GxeSDHgxfhQr4H",
+      "type": "token",
+      "attributes": {
+        "address": "6PA6kihediryJnE2swtKD9635zqY68GxeSDHgxfhQr4H",
+        "name": "RothSol",
+        "symbol": "Roth",
+        "decimals": 6,
+        "image_url": null,
+        "coingecko_coin_id": null
+      }
+    }
+  ]
+}

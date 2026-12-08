@@ -1,0 +1,71 @@
+backend=public tier=pro network=solana key_present=False min_interval=2.2s
+networks call: solana present
+discovered 100 pools, selected 12
+[1/12] GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt age=0.745d bucket=lt_1d vol24=3045146.03910303
+[2/12] 2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c age=1.051d bucket=1_3d vol24=2663357.02358563
+[3/12] DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc age=5.958d bucket=3_7d vol24=50832.7366067908
+[4/12] 23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT age=220.567d bucket=gt_30d vol24=13661480.1967521
+[5/12] GpyL9WkmHjKjBZ6n1y2YTQE557KMjU4DK7GH7T76ocqW age=0.002d bucket=lt_1d vol24=33020.4068132735
+[6/12] GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD age=1.949d bucket=1_3d vol24=1799450.02479806
+[7/12] BW6QDjTJVoAZ54niFH7Wr7fcKBWcx6VHpmESXJ8FguUp age=3.462d bucket=3_7d vol24=422295.317458866
+[8/12] HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM age=220.569d bucket=gt_30d vol24=18835045.7280613
+[9/12] EqPDoXhYAgtupSPYUXnGxWyiGNKH1ZiFCVqCDJvQjH9k age=0.369d bucket=lt_1d vol24=1576323.8091304
+[10/12] AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ age=1.727d bucket=1_3d vol24=119939.136109691
+[11/12] CahBYBuY5t1f1rBqrHLNkzJjmEeDjHhrmBCtbtmVwEum age=3.761d bucket=3_7d vol24=250738.441772787
+[12/12] 5YPxToTobawvkbn5rkWKYDhZqHf5v6LAtRLNPGiq6U2A age=220.569d bucket=gt_30d vol24=754866.478126795
+{
+  "requests_made": 72,
+  "status_counts": {
+    "200": 57,
+    "429": 15
+  },
+  "pools_sampled": 12,
+  "age_buckets": {
+    "lt_1d": 3,
+    "1_3d": 3,
+    "3_7d": 3,
+    "7_30d": 0,
+    "gt_30d": 3
+  },
+  "metric_summary": {
+    "price_change_1h": {
+      "COMPUTED": 7,
+      "NOT_COMPUTABLE": 3,
+      "GAP": 2
+    },
+    "price_change_6h": {
+      "COMPUTED": 5,
+      "NOT_COMPUTABLE": 3,
+      "GAP": 4
+    },
+    "price_change_24h": {
+      "NOT_YET_ELAPSED": 2,
+      "COMPUTED": 5,
+      "NOT_COMPUTABLE": 3,
+      "GAP": 2
+    },
+    "price_change_7d": {
+      "NOT_YET_ELAPSED": 9,
+      "GAP": 3
+    },
+    "volume_retention": {
+      "NOT_COMPUTABLE": 4,
+      "NOT_YET_ELAPSED": 5,
+      "GAP": 3
+    },
+    "activity_retention": {
+      "NOT_COMPUTABLE_ON_PLAN": 12
+    },
+    "liquidity_retention": {
+      "NOT_COMPUTABLE_ON_PLAN": 12
+    },
+    "buy_sell_ratio": {
+      "ROLLING_ONLY": 12
+    },
+    "pool_inactivity": {
+      "COMPUTED": 9,
+      "NOT_COMPUTABLE": 3
+    }
+  }
+}
+wrote C:\Users\User\.config\freebuff-desktop\local-projects\46114d24-cbff-4a8a-aefa-43e595177ef9\data\feasibility

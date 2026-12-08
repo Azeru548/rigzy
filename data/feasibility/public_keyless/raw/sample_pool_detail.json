@@ -1,0 +1,136 @@
+{
+  "data": {
+    "id": "solana_DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ",
+    "type": "pool",
+    "attributes": {
+      "base_token_price_usd": "0.0000117988719195057740350122521580992205722746030832975476793309984",
+      "base_token_price_native_currency": "0.000000193637874930543",
+      "quote_token_price_usd": "61.020090072885160199963153788663840687869228068",
+      "quote_token_price_native_currency": "1.0",
+      "base_token_price_quote_token": "0.0000001936378749",
+      "quote_token_price_base_token": "5164278.94263297",
+      "address": "DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ",
+      "name": "PAYDAY / SOL",
+      "pool_name": "PAYDAY / SOL",
+      "pool_fee_percentage": null,
+      "pool_created_at": "2026-12-07T13:38:34Z",
+      "fdv_usd": "11642.8755916429",
+      "market_cap_usd": null,
+      "price_change_percentage": {
+        "m5": "3.684",
+        "m15": "22.113",
+        "m30": "22.113",
+        "h1": "22.113",
+        "h6": "22.113",
+        "h24": "22.113"
+      },
+      "transactions": {
+        "m5": {
+          "buys": 60,
+          "sells": 36,
+          "buyers": 49,
+          "sellers": 27,
+          "unique_traders": 55
+        },
+        "m15": {
+          "buys": 145,
+          "sells": 84,
+          "buyers": 116,
+          "sellers": 52,
+          "unique_traders": 117
+        },
+        "m30": {
+          "buys": 145,
+          "sells": 84,
+          "buyers": 116,
+          "sellers": 52,
+          "unique_traders": 117
+        },
+        "h1": {
+          "buys": 145,
+          "sells": 84,
+          "buyers": 116,
+          "sellers": 52,
+          "unique_traders": 117
+        },
+        "h6": {
+          "buys": 145,
+          "sells": 84,
+          "buyers": 116,
+          "sellers": 52,
+          "unique_traders": 117
+        },
+        "h24": {
+          "buys": 145,
+          "sells": 84,
+          "buyers": 116,
+          "sellers": 52,
+          "unique_traders": 117
+        }
+      },
+      "volume_usd": {
+        "m5": "9720.1996328759",
+        "m15": "23906.6220415029",
+        "m30": "23906.6220415029",
+        "h1": "23906.6220415029",
+        "h6": "23906.6220415029",
+        "h24": "23906.6220415029"
+      },
+      "reserve_in_usd": "21079.9233",
+      "locked_liquidity_percentage": null
+    },
+    "relationships": {
+      "base_token": {
+        "data": {
+          "id": "solana_9G8vAPVy4PAsUy2eieRDdyrkouy8BZechjHs9TLp8nJ1",
+          "type": "token"
+        }
+      },
+      "quote_token": {
+        "data": {
+          "id": "solana_So11111111111111111111111111111111111111112",
+          "type": "token"
+        }
+      },
+      "dex": {
+        "data": {
+          "id": "meteora-damm-v2",
+          "type": "dex"
+        }
+      }
+    }
+  },
+  "included": [
+    {
+      "id": "solana_9G8vAPVy4PAsUy2eieRDdyrkouy8BZechjHs9TLp8nJ1",
+      "type": "token",
+      "attributes": {
+        "address": "9G8vAPVy4PAsUy2eieRDdyrkouy8BZechjHs9TLp8nJ1",
+        "name": "Payday",
+        "symbol": "PAYDAY",
+        "decimals": 6,
+        "image_url": null,
+        "coingecko_coin_id": null
+      }
+    },
+    {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token",
+      "attributes": {
+        "address": "So11111111111111111111111111111111111111112",
+        "name": "Wrapped SOL",
+        "symbol": "SOL",
+        "decimals": 9,
+        "image_url": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+        "coingecko_coin_id": "wrapped-solana"
+      }
+    },
+    {
+      "id": "meteora-damm-v2",
+      "type": "dex",
+      "attributes": {
+        "name": "Meteora DAMM V2"
+      }
+    }
+  ]
+}

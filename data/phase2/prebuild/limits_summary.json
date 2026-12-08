@@ -1,0 +1,34 @@
+{
+  "sequential_baseline": {
+    "requests": 20,
+    "workers": 1,
+    "elapsed_s": 24.91,
+    "achieved_rps": 0.8,
+    "status_counts": {
+      "200": 20
+    },
+    "first_429_at_request": null,
+    "retry_after_values": [],
+    "latency_ms_median": 1191.2,
+    "latency_ms_p95": 1499.7,
+    "endpoint": "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/pools"
+  },
+  "burst": {
+    "requests": 240,
+    "workers": 32,
+    "elapsed_s": 83.42,
+    "achieved_rps": 2.88,
+    "status_counts": {
+      "200": 240
+    },
+    "first_429_at_request": null,
+    "retry_after_values": [],
+    "latency_ms_median": 10777.3,
+    "latency_ms_p95": 12998.6,
+    "endpoint": "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/pools"
+  },
+  "interpretation": {
+    "documented_analyst_limit": "500 calls/min [DOCUMENTED, Phase 0]",
+    "observed_429_threshold": null
+  }
+}

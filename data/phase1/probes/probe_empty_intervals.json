@@ -1,0 +1,21 @@
+{
+  "probe": "include_empty_intervals_launch_window",
+  "pool": "DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc",
+  "window": "creation .. creation+26h",
+  "default": {
+    "status": 200,
+    "count": 26,
+    "earliest": "2026-12-01T14:00:00Z",
+    "latest": "2026-12-02T16:00:00Z",
+    "zero_volume": 0,
+    "expected_hours_26": 26
+  },
+  "filled": {
+    "status": 200,
+    "count": 27,
+    "earliest": "2026-12-01T14:00:00Z",
+    "latest": "2026-12-02T16:00:00Z",
+    "zero_volume": 1,
+    "expected_hours_26": 26
+  }
+}

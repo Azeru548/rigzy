@@ -1,0 +1,62 @@
+[
+  {
+    "pool_address": "D6fvqP4TpGh9y5U62nHCYfbPDBUiDxdau1ec1DC9C2Gp",
+    "pool_id": "solana_D6fvqP4TpGh9y5U62nHCYfbPDBUiDxdau1ec1DC9C2Gp",
+    "name": "poppy / SOL",
+    "base_mint": "AFG84iN3TvhyXcqoWSUDGqidZmHWEtiDmwi5vydHpump",
+    "quote_mint": "So11111111111111111111111111111111111111112",
+    "dex": "pump-fun",
+    "created_at": "2026-12-07T15:25:37Z",
+    "reserve_usd": 1377.744,
+    "volume_h24": 211.3069027361,
+    "volume_h1": 211.3069027361,
+    "fdv_usd": 1737.467396,
+    "base_price_usd": 1.737467395870517e-06,
+    "quote_price_usd": 61.14191428524232,
+    "launchpad": null,
+    "sources": [
+      "new_pools:p1",
+      "megafilter:p2"
+    ],
+    "age_days": 0.0012,
+    "base_major": false,
+    "quote_major": true,
+    "launched_mint": "AFG84iN3TvhyXcqoWSUDGqidZmHWEtiDmwi5vydHpump",
+    "direction": "base",
+    "category": "candidate",
+    "launch_group_id": "AFG84iN3TvhyXcqoWSUDGqidZmHWEtiDmwi5vydHpump",
+    "canonical_pool": "D6fvqP4TpGh9y5U62nHCYfbPDBUiDxdau1ec1DC9C2Gp",
+    "duplicate_kind": "",
+    "symbol": "poppy"
+  },
+  {
+    "pool_address": "CEviZ7EaG4vgJjVD8h427eyPZ4DEDf1k7BRCh6Y7MMDY",
+    "pool_id": "solana_CEviZ7EaG4vgJjVD8h427eyPZ4DEDf1k7BRCh6Y7MMDY",
+    "name": "Christmas / SOL",
+    "base_mint": "CjevLTLKAtnwZsacAriu2ALdGvtAb1C1ePvSiHS1dKaQ",
+    "quote_mint": "So11111111111111111111111111111111111111112",
+    "dex": "pumpswap",
+    "created_at": "2026-12-07T15:25:35Z",
+    "reserve_usd": 26665.5896,
+    "volume_h24": 4022.292648022,
+    "volume_h1": 4022.292648022,
+    "fdv_usd": 14261.8929885238,
+    "base_price_usd": 1.5360490875041686e-05,
+    "quote_price_usd": 61.128714314936396,
+    "launchpad": null,
+    "sources": [
+      "new_pools:p1",
+      "megafilter:p2"
+    ],
+    "age_days": 0.0013,
+    "base_major": false,
+    "quote_major": true,
+    "launched_mint": "CjevLTLKAtnwZsacAriu2ALdGvtAb1C1ePvSiHS1dKaQ",
+    "direction": "base",
+    "category": "candidate",
+    "launch_group_id": "CjevLTLKAtnwZsacAriu2ALdGvtAb1C1ePvSiHS1dKaQ",
+    "canonical_pool": "CEviZ7EaG4vgJjVD8h427eyPZ4DEDf1k7BRCh6Y7MMDY",
+    "duplicate_kind": "",
+    "symbol": "Christmas"
+  }
+]

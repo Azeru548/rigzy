@@ -1,0 +1,134 @@
+{
+  "generated_at": "2026-12-07T15:31:48Z",
+  "duration_seconds": 295.8,
+  "args": {
+    "out": "data/phase1",
+    "pages_new": 4,
+    "pages_top": 5,
+    "pages_trending": 2,
+    "megafilter": 2,
+    "expand": 15,
+    "expand_pages": 3,
+    "coverage": 60,
+    "min_interval": 0.28,
+    "seed": 11
+  },
+  "requests_made": 148,
+  "status_counts": {
+    "200": 148
+  },
+  "error_count": 0,
+  "errors": [],
+  "discovery": {
+    "calls": 13,
+    "raw_rows_per_source": {
+      "new_pools": 80,
+      "top_pools": 100,
+      "trending": 40,
+      "megafilter": 40
+    },
+    "unique_pools": 239
+  },
+  "categories": {
+    "candidate": 178,
+    "duplicate_pool": 5,
+    "major_asset_pair": 25,
+    "other_exclusion": 31
+  },
+  "launch_groups": 209,
+  "canonical_tokens": 178,
+  "expansion": {
+    "sampled": 15,
+    "page_capped": 0,
+    "discovered_earlier_pool": 2,
+    "pools_seen_total": 20,
+    "multi_pool_tokens": 4
+  },
+  "coverage_tokens_measured": 60,
+  "coverage_age_bands": {
+    "lt_1d": 41,
+    "1_3d": 10,
+    "3_7d": 6,
+    "7_30d": 3,
+    "gt_30d": 0
+  },
+  "launch_pool_corrections": [],
+  "metric_coverage": {
+    "price_1h": {
+      "rows": 60,
+      "computed": 19,
+      "not_yet_elapsed": 41,
+      "eligible_denominator": 19,
+      "coverage_pct_of_eligible": 100.0,
+      "statuses": {
+        "COMPUTED": 19,
+        "NOT_YET_ELAPSED": 41
+      }
+    },
+    "price_6h": {
+      "rows": 60,
+      "computed": 19,
+      "not_yet_elapsed": 41,
+      "eligible_denominator": 19,
+      "coverage_pct_of_eligible": 100.0,
+      "statuses": {
+        "COMPUTED": 19,
+        "NOT_YET_ELAPSED": 41
+      }
+    },
+    "price_24h": {
+      "rows": 60,
+      "computed": 17,
+      "not_yet_elapsed": 42,
+      "eligible_denominator": 18,
+      "coverage_pct_of_eligible": 94.4,
+      "statuses": {
+        "NOT_YET_ELAPSED": 42,
+        "COMPUTED": 17,
+        "GAP": 1
+      }
+    },
+    "price_7d": {
+      "rows": 60,
+      "computed": 3,
+      "not_yet_elapsed": 57,
+      "eligible_denominator": 3,
+      "coverage_pct_of_eligible": 100.0,
+      "statuses": {
+        "NOT_YET_ELAPSED": 57,
+        "COMPUTED": 3
+      }
+    },
+    "volume_decay": {
+      "rows": 60,
+      "computed": 3,
+      "not_yet_elapsed": 57,
+      "eligible_denominator": 3,
+      "coverage_pct_of_eligible": 100.0,
+      "statuses": {
+        "NOT_YET_ELAPSED": 57,
+        "COMPUTED": 3
+      }
+    },
+    "inactivity_24h": {
+      "rows": 60,
+      "computed": 19,
+      "not_yet_elapsed": 0,
+      "eligible_denominator": 19,
+      "coverage_pct_of_eligible": 100.0,
+      "statuses": {
+        "COMPUTED": 19,
+        "INSUFFICIENT_WINDOW": 41
+      }
+    }
+  },
+  "majors_recognised": 16,
+  "quote_frequency_rule_applied": {
+    "So11111111111111111111111111111111111111112": 205,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 25,
+    "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh": 6
+  },
+  "data_state_counts": {
+    "OBSERVED_ACTIVITY": 60
+  }
+}

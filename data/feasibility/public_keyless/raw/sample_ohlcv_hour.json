@@ -1,0 +1,32 @@
+{
+  "data": {
+    "id": "406c4caa-4062-4943-84e8-0b0644f72da8",
+    "type": "ohlcv_request_response",
+    "attributes": {
+      "ohlcv_list": [
+        [
+          1796648400,
+          9.534632418310475e-06,
+          1.5091996003820426e-05,
+          9.534177760282887e-06,
+          1.4330628077209655e-05,
+          61863.30708211521
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "base": {
+      "name": "Payday",
+      "symbol": "PAYDAY",
+      "coingecko_coin_id": null,
+      "address": "9G8vAPVy4PAsUy2eieRDdyrkouy8BZechjHs9TLp8nJ1"
+    },
+    "quote": {
+      "name": "Wrapped SOL",
+      "symbol": "SOL",
+      "coingecko_coin_id": "wrapped-solana",
+      "address": "So11111111111111111111111111111111111111112"
+    }
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "generated_at": "2026-12-07T14:23:18Z",
+  "duration_seconds": 248.0,
+  "backend": "coingecko",
+  "tier": "pro",
+  "base_url": "https://pro-api.coingecko.com/api/v3/onchain",
+  "api_key_present": true,
+  "network": "solana",
+  "solana_in_networks_list": true,
+  "args": {
+    "backend": "coingecko",
+    "tier": "pro",
+    "pools": 12,
+    "out": "data/feasibility/analyst",
+    "pages_new": 2,
+    "pages_top": 3,
+    "max_daily_pages": 2,
+    "max_hourly_pages": 2,
+    "deep_hourly_pages": 0,
+    "max_trade_pages": 3,
+    "token_pools_limit": 4,
+    "max_requests": 0,
+    "min_interval": 0.3,
+    "analyst": true,
+    "seed": 7
+  },
+  "requests_made": 112,
+  "status_counts": {
+    "200": 109,
+    "400": 3
+  },
+  "error_count": 3,
+  "errors": [
+    {
+      "ts": "2026-12-07T14:20:04Z",
+      "label": "liquidity_events:A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f",
+      "path": "/networks/solana/pools/A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f/liquidity_events",
+      "params": {
+        "per_page": 50
+      },
+      "status": 400,
+      "elapsed_ms": 1958.6,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"timestamp\": \"2026-12-07T14:20:13.074+00:00\", \"error_code\": 400, \"error_message\": \"Liquidity events are not tracked for this network or DEX.\"}}"
+    },
+    {
+      "ts": "2026-12-07T14:21:08Z",
+      "label": "liquidity_events:23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+      "path": "/networks/solana/pools/23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT/liquidity_events",
+      "params": {
+        "per_page": 50
+      },
+      "status": 400,
+      "elapsed_ms": 1797.5,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"timestamp\": \"2026-12-07T14:21:17.863+00:00\", \"error_code\": 400, \"error_message\": \"Liquidity events are not tracked for this network or DEX.\"}}"
+    },
+    {
+      "ts": "2026-12-07T14:22:19Z",
+      "label": "liquidity_events:8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj",
+      "path": "/networks/solana/pools/8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj/liquidity_events",
+      "params": {
+        "per_page": 50
+      },
+      "status": 400,
+      "elapsed_ms": 1945.0,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"timestamp\": \"2026-12-07T14:22:28.074+00:00\", \"error_code\": 400, \"error_message\": \"Liquidity events are not tracked for this network or DEX.\"}}"
+    }
+  ],
+  "discovery": {
+    "discovery_calls": 6,
+    "pools_seen": 116
+  },
+  "pools_discovered": 116,
+  "pools_sampled": 12,
+  "age_bucket_counts": {
+    "lt_1d": 3,
+    "1_3d": 3,
+    "3_7d": 3,
+    "7_30d": 1,
+    "gt_30d": 2
+  },
+  "metric_status_summary": {
+    "price_change_1h": {
+      "COMPUTED": 10,
+      "GAP": 2
+    },
+    "price_change_6h": {
+      "COMPUTED": 9,
+      "GAP": 3
+    },
+    "price_change_24h": {
+      "NOT_YET_ELAPSED": 3,
+      "COMPUTED": 7,
+      "GAP": 2
+    },
+    "price_change_7d": {
+      "NOT_YET_ELAPSED": 9,
+      "COMPUTED": 1,
+      "GAP": 2
+    },
+    "volume_retention": {
+      "NOT_COMPUTABLE": 5,
+      "NOT_YET_ELAPSED": 4,
+      "COMPUTED": 1,
+      "GAP": 2
+    },
+    "activity_retention": {
+      "GAP": 12
+    },
+    "liquidity_retention": {
+      "NOT_COMPUTABLE_ON_PLAN": 10,
+      "PARTIAL": 2
+    },
+    "buy_sell_ratio": {
+      "COMPUTED_TAIL_SLICE": 12
+    },
+    "pool_inactivity": {
+      "COMPUTED": 12
+    }
+  },
+  "files": [
+    "coverage.csv",
+    "metrics_feasibility.csv",
+    "ohlcv_daily.csv",
+    "ohlcv_hourly.csv",
+    "pool_sample.csv",
+    "probe_3qCiZdvg6GeU9jr3f57het9FDVuKej4zv5ZeJhmDmpXL.json",
+    "probe_AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg.json",
+    "probe_DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc.json",
+    "probe_GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt.json",
+    "probe_summary.json",
+    "requests.jsonl",
+    "run_manifest.json",
+    "token_pool_map.csv",
+    "trades_sample.csv"
+  ]
+}

@@ -1,0 +1,9 @@
+symbol,mint,canonical_pool,pools_for_mint,age_days,verdict,hour_pool_candles,hour_token_candles,hour_overlap_candles,hour_first_ts_delta_s,hour_close_rel_diff_median,hour_close_rel_diff_max,hour_close_exact_match_pct,hour_volume_ratio,day_pool_candles,day_token_candles,day_overlap_candles,day_close_rel_diff_max,day_volume_ratio
+Jesus,4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump,6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby,80,3.413,EQUIVALENT,84,84,84,0,0.0,0.0,100.0,1.0,4,4,4,0.0,1.0
+Blip,2V1VcRwbu9qpdfApnZ8iMwX8dTjZJK8eRy55jR5Upump,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,29,1.1255,DIVERGENT,29,29,29,0,0.0,0.00651393,96.6,1.00009,2,2,2,0.0,1.0
+Suzy,HLXa8TgMpY2Q3FCHDRHuYteAgF12H2aeSeweSr72pump,8J8PNi7n269rFdxzyWzKDqgdT24tfrz38LBU38okTwWQ,26,3.1226,EQUIVALENT,77,77,77,0,0.0,0.0,100.0,1.0,4,4,4,0.0,1.0
+MINT,DYHe8XLXtdDoFHYp5zxjjqqthkN85esNettvdeSgKQhy,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,5,1.1879,EQUIVALENT,31,31,31,0,0.0,0.0,100.0,1.0,2,2,2,0.0,1.0
+ACR,AdsZfoQ4Mpd4cPQv8psb4RzTehAt4rLJJkYjkB14pump,AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,5,1.8019,DIVERGENT,38,38,38,0,0.0,0.00030212,97.4,1.000042,3,3,3,9.08e-06,1.000048
+MEMESTONK,CqsfiKuJmC3TFFgM4uN3frQ6cphP2TMP5yXUbHpipump,3QEjh8vMM5ohiKvoZ4zTuk3XXxxGT6dGYRwznktzENuM,3,1.769,EQUIVALENT,42,42,42,0,0.0,0.0,100.0,1.0,3,3,3,0.0,1.0
+GEP,DsoKnnKUjjAbRS2fZAPszamwfGTqFRMkfnYX98G5pump,BNBnbd2KCBuR2bEd11QooBrD2qRUjJYP9ntXHJPGgBSw,2,1.3301,EQUIVALENT,18,18,18,0,0.0,0.0,100.0,1.0,2,2,2,0.0,1.0
+qrBTC,DfXxGVgxPz2gLP4cya65bLNRVC2WSBXsGCeRYYiDpump,5fQaMNMbciVLQYC6AQBfaP6rSyxEFhE62UhtsXVkcZxY,2,1.5112,EQUIVALENT,35,35,35,0,0.0,0.0,100.0,1.0,2,2,2,0.0,1.0

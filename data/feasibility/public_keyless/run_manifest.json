@@ -1,0 +1,297 @@
+{
+  "generated_at": "2026-12-07T13:57:06Z",
+  "duration_seconds": 986.9,
+  "backend": "public",
+  "tier": "pro",
+  "base_url": "https://api.geckoterminal.com/api/v2",
+  "api_key_present": false,
+  "network": "solana",
+  "solana_in_networks_list": true,
+  "args": {
+    "backend": "public",
+    "tier": "pro",
+    "pools": 12,
+    "out": "data/feasibility",
+    "pages_new": 2,
+    "pages_top": 3,
+    "max_ohlcv_pages": 2,
+    "max_trade_pages": 2,
+    "token_pools_limit": 4,
+    "max_requests": 0,
+    "min_interval": 2.05,
+    "analyst": false,
+    "seed": 7
+  },
+  "requests_made": 63,
+  "status_counts": {
+    "200": 50,
+    "429": 13
+  },
+  "error_count": 13,
+  "errors": [
+    {
+      "ts": "2026-12-07T13:41:24Z",
+      "label": "ohlcv:DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ:day:agg1",
+      "path": "/networks/solana/pools/DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ/ohlcv/day",
+      "params": {
+        "aggregate": 1,
+        "limit": 1000,
+        "currency": "usd",
+        "token": "base"
+      },
+      "status": 429,
+      "elapsed_ms": 1274.7,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:41:37Z",
+      "label": "trades:DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ",
+      "path": "/networks/solana/pools/DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ/trades",
+      "params": {
+        "trade_volume_in_usd_greater_than": 0,
+        "token": "base",
+        "per_page": 300
+      },
+      "status": 429,
+      "elapsed_ms": 1548.4,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:45:16Z",
+      "label": "ohlcv:4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR:day:agg1",
+      "path": "/networks/solana/pools/4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR/ohlcv/day",
+      "params": {
+        "aggregate": 1,
+        "limit": 1000,
+        "currency": "usd",
+        "token": "base"
+      },
+      "status": 429,
+      "elapsed_ms": 1454.2,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:45:24Z",
+      "label": "ohlcv:4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR:hour:agg1",
+      "path": "/networks/solana/pools/4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR/ohlcv/hour",
+      "params": {
+        "aggregate": 1,
+        "limit": 1000,
+        "currency": "usd",
+        "token": "base"
+      },
+      "status": 429,
+      "elapsed_ms": 1347.9,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:46:27Z",
+      "label": "trades:FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ",
+      "path": "/networks/solana/pools/FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ/trades",
+      "params": {
+        "trade_volume_in_usd_greater_than": 0,
+        "token": "base",
+        "per_page": 300
+      },
+      "status": 429,
+      "elapsed_ms": 3508.6,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:47:39Z",
+      "label": "pool:Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "path": "/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "params": {
+        "include": "base_token,quote_token,dex"
+      },
+      "status": 429,
+      "elapsed_ms": 1733.7,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:48:23Z",
+      "label": "ohlcv:Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE:hour:agg1",
+      "path": "/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/hour",
+      "params": {
+        "aggregate": 1,
+        "limit": 1000,
+        "currency": "usd",
+        "token": "base"
+      },
+      "status": 429,
+      "elapsed_ms": 1359.4,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:49:26Z",
+      "label": "ohlcv:2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c:day:agg1",
+      "path": "/networks/solana/pools/2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c/ohlcv/day",
+      "params": {
+        "aggregate": 1,
+        "limit": 1000,
+        "currency": "usd",
+        "token": "base"
+      },
+      "status": 429,
+      "elapsed_ms": 1409.8,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:50:04Z",
+      "label": "ohlcv:2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c:hour:agg1",
+      "path": "/networks/solana/pools/2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c/ohlcv/hour",
+      "params": {
+        "aggregate": 1,
+        "limit": 1000,
+        "currency": "usd",
+        "token": "base"
+      },
+      "status": 429,
+      "elapsed_ms": 1494.4,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:50:12Z",
+      "label": "trades:2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c",
+      "path": "/networks/solana/pools/2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c/trades",
+      "params": {
+        "trade_volume_in_usd_greater_than": 0,
+        "token": "base",
+        "per_page": 300
+      },
+      "status": 429,
+      "elapsed_ms": 1344.4,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:50:20Z",
+      "label": "pool:DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc",
+      "path": "/networks/solana/pools/DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc",
+      "params": {
+        "include": "base_token,quote_token,dex"
+      },
+      "status": 429,
+      "elapsed_ms": 1340.3,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:53:22Z",
+      "label": "ohlcv:GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k:hour:agg1",
+      "path": "/networks/solana/pools/GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k/ohlcv/hour",
+      "params": {
+        "aggregate": 1,
+        "limit": 1000,
+        "currency": "usd",
+        "token": "base",
+        "before_timestamp": 1793048399
+      },
+      "status": 429,
+      "elapsed_ms": 1494.5,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    },
+    {
+      "ts": "2026-12-07T13:54:25Z",
+      "label": "pool:GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD",
+      "path": "/networks/solana/pools/GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD",
+      "params": {
+        "include": "base_token,quote_token,dex"
+      },
+      "status": 429,
+      "elapsed_ms": 1324.3,
+      "items": null,
+      "error": null,
+      "body": "{\"status\": {\"error_code\": 429, \"error_message\": \"You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits and use the onchain endpoints: https://docs.coingecko.com/reference/endpoint-overview\"}}"
+    }
+  ],
+  "discovery": {
+    "discovery_calls": 6,
+    "pools_seen": 115
+  },
+  "pools_discovered": 115,
+  "pools_sampled": 12,
+  "age_bucket_counts": {
+    "lt_1d": 3,
+    "1_3d": 3,
+    "3_7d": 3,
+    "7_30d": 1,
+    "gt_30d": 2
+  },
+  "metric_status_summary": {
+    "price_change_1h": {
+      "NOT_COMPUTABLE": 5,
+      "COMPUTED": 5,
+      "GAP": 2
+    },
+    "price_change_6h": {
+      "NOT_COMPUTABLE": 5,
+      "COMPUTED": 4,
+      "GAP": 3
+    },
+    "price_change_24h": {
+      "NOT_COMPUTABLE": 5,
+      "COMPUTED": 5,
+      "NOT_YET_ELAPSED": 1,
+      "GAP": 1
+    },
+    "price_change_7d": {
+      "NOT_YET_ELAPSED": 9,
+      "COMPUTED": 1,
+      "GAP": 2
+    },
+    "volume_retention": {
+      "NOT_COMPUTABLE": 6,
+      "COMPUTED": 1,
+      "GAP": 2,
+      "NOT_YET_ELAPSED": 3
+    },
+    "activity_retention": {
+      "NOT_COMPUTABLE_ON_PLAN": 12
+    },
+    "liquidity_retention": {
+      "NOT_COMPUTABLE_ON_PLAN": 12
+    },
+    "buy_sell_ratio": {
+      "ROLLING_ONLY": 12
+    },
+    "pool_inactivity": {
+      "NOT_COMPUTABLE": 5,
+      "COMPUTED": 7
+    }
+  },
+  "files": [
+    "coverage.csv",
+    "metrics_feasibility.csv",
+    "ohlcv_daily.csv",
+    "ohlcv_hourly.csv",
+    "pool_sample.csv",
+    "requests.jsonl",
+    "run_manifest.json",
+    "run_public.log",
+    "token_pool_map.csv",
+    "trades_sample.csv"
+  ]
+}

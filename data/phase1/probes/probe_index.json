@@ -1,0 +1,162 @@
+{
+  "generated_at": "2026-12-07T14:58:02Z",
+  "requests_made": 16,
+  "status_counts": {
+    "200": 16
+  },
+  "probes": {
+    "minute": {
+      "probe": "minute_second_ohlcv",
+      "pool": "DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc",
+      "minute_agg1": {
+        "status": 200,
+        "count": 1000,
+        "earliest": "2026-12-06T22:18:00Z",
+        "latest": "2026-12-07T14:57:00Z",
+        "span_hours": 16.65,
+        "page2_count": 1000,
+        "page2_earliest": "2026-12-06T05:38:00Z",
+        "page_reaches_creation": true
+      },
+      "minute_agg5": {
+        "status": 200,
+        "count": 1000,
+        "earliest": "2026-12-04T03:35:00Z",
+        "latest": "2026-12-07T14:55:00Z",
+        "span_hours": 83.33,
+        "page2_count": 685,
+        "page2_earliest": "2026-12-01T14:40:00Z",
+        "page_reaches_creation": true
+      },
+      "second_agg1": {
+        "status": 200,
+        "count": 1000,
+        "earliest": "2026-12-07T14:32:08Z",
+        "latest": "2026-12-07T14:57:29Z",
+        "span_hours": 0.42,
+        "page2_count": 1000,
+        "page2_earliest": "2026-12-07T14:06:53Z",
+        "page_reaches_creation": true
+      },
+      "pool_created_at": "2026-12-01T14:40:19Z",
+      "verdict": "see per-timeframe page_reaches_creation"
+    },
+    "token_wide": {
+      "probe": "token_wide_ohlcv_trades",
+      "mint": "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+      "pool": "3qCiZdvg6GeU9jr3f57het9FDVuKej4zv5ZeJhmDmpXL",
+      "tokens_ohlcv_hour": {
+        "status": 200,
+        "count": 192,
+        "earliest": "2025-09-25T05:00:00Z",
+        "latest": "2025-10-03T05:00:00Z"
+      },
+      "tokens_ohlcv_day": {
+        "status": 200,
+        "count": 11,
+        "earliest": "2025-09-25T00:00:00Z",
+        "latest": "2025-10-05T00:00:00Z"
+      },
+      "tokens_trades": {
+        "status": 200,
+        "count": 300,
+        "has_cursor": true,
+        "has_pool_id": true,
+        "sample_keys": [
+          "block_number",
+          "block_timestamp",
+          "from_token_address",
+          "from_token_amount",
+          "is_anomalous",
+          "kind",
+          "pool_address",
+          "pool_dex",
+          "price_from_in_currency_token",
+          "price_from_in_usd",
+          "price_to_in_currency_token",
+          "price_to_in_usd",
+          "to_token_address",
+          "to_token_amount",
+          "tx_from_address",
+          "tx_hash",
+          "volume_in_usd"
+        ]
+      },
+      "tokens_trades_range": {
+        "status": 200,
+        "count": 300,
+        "has_cursor": true,
+        "earliest": "2025-09-27T23:12:39Z",
+        "latest": "2025-09-28T05:24:41Z"
+      }
+    },
+    "megafilter": {
+      "probe": "pools_megafilter",
+      "page1": {
+        "status": 200,
+        "count": 20,
+        "attr_keys": [
+          "address",
+          "base_token_price_native_currency",
+          "base_token_price_quote_token",
+          "base_token_price_usd",
+          "fdv_usd",
+          "market_cap_usd",
+          "name",
+          "pool_created_at",
+          "price_change_percentage",
+          "quote_token_price_base_token",
+          "quote_token_price_native_currency",
+          "quote_token_price_usd",
+          "reserve_in_usd",
+          "transactions",
+          "volume_usd"
+        ],
+        "created_dates": [
+          "2026-12-07"
+        ],
+        "newest": "2026-12-07T14:57:21Z",
+        "oldest_on_page": "2026-12-07T14:56:48Z"
+      },
+      "page3": {
+        "status": 200,
+        "count": 20,
+        "oldest_on_page": "2026-12-07T14:55:47Z",
+        "newest": "2026-12-07T14:56:11Z"
+      },
+      "filtered": {
+        "status": 200,
+        "count": 20,
+        "created_dates": [
+          "2024-11-07",
+          "2024-11-08",
+          "2024-11-13",
+          "2026-05-01"
+        ]
+      },
+      "verdict": "usable"
+    },
+    "empty_intervals": {
+      "probe": "include_empty_intervals_launch_window",
+      "pool": "DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc",
+      "window": "creation .. creation+26h",
+      "default": {
+        "status": 200,
+        "count": 26,
+        "earliest": "2026-12-01T14:00:00Z",
+        "latest": "2026-12-02T16:00:00Z",
+        "zero_volume": 0,
+        "expected_hours_26": 26
+      },
+      "filled": {
+        "status": 200,
+        "count": 27,
+        "earliest": "2026-12-01T14:00:00Z",
+        "latest": "2026-12-02T16:00:00Z",
+        "zero_volume": 1,
+        "expected_hours_26": 26
+      }
+    }
+  },
+  "errors": []
+}

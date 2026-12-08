@@ -1,0 +1,109 @@
+age_days,metric,note,pool_address,pool_name,status,value
+0.002,price_change_1h,no hourly candle at/after pool_created_at,DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,NOT_COMPUTABLE,
+0.002,price_change_6h,no hourly candle at/after pool_created_at,DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,NOT_COMPUTABLE,
+0.002,price_change_24h,no hourly candle at/after pool_created_at,DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,NOT_COMPUTABLE,
+0.002,price_change_7d,pool age 0.0d < 7d,DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,NOT_YET_ELAPSED,
+0.002,volume_retention,only 0 daily candles,DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,NOT_COMPUTABLE,
+0.002,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,NOT_COMPUTABLE_ON_PLAN,
+0.002,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,NOT_COMPUTABLE_ON_PLAN,
+0.002,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,ROLLING_ONLY,
+0.002,pool_inactivity,fewer than 2 hourly candles,DT9M8YX8hP9xF1bTsFu7NUDgugeG11y6bn9xp8iUPmZQ,PAYDAY / SOL,NOT_COMPUTABLE,
+1.114,price_change_1h,"entry=2.442189396e-05 at 2026-12-06T11:00:00Z, t0+1h=1.660542349e-05",A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED,-32.006
+1.114,price_change_6h,"entry=2.442189396e-05 at 2026-12-06T11:00:00Z, t0+6h=0.0001231408284",A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED,404.2231
+1.114,price_change_24h,"entry=2.442189396e-05 at 2026-12-06T11:00:00Z, t0+24h=0.0001575501167",A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED,545.1183
+1.114,price_change_7d,pool age 1.1d < 7d,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,NOT_YET_ELAPSED,
+1.114,volume_retention,only 2 daily candles,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,NOT_COMPUTABLE,
+1.114,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,NOT_COMPUTABLE_ON_PLAN,
+1.114,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,NOT_COMPUTABLE_ON_PLAN,
+1.114,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,ROLLING_ONLY,
+1.114,pool_inactivity,0/28 empty hourly intervals (share of flat hours) over 27h observed,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED,0.0
+6.59,price_change_1h,no hourly candle at/after pool_created_at,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_COMPUTABLE,
+6.59,price_change_6h,no hourly candle at/after pool_created_at,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_COMPUTABLE,
+6.59,price_change_24h,no hourly candle at/after pool_created_at,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_COMPUTABLE,
+6.59,price_change_7d,pool age 6.6d < 7d,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_YET_ELAPSED,
+6.59,volume_retention,only 0 daily candles,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_COMPUTABLE,
+6.59,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_COMPUTABLE_ON_PLAN,
+6.59,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_COMPUTABLE_ON_PLAN,
+6.59,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,ROLLING_ONLY,
+6.59,pool_inactivity,fewer than 2 hourly candles,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_COMPUTABLE,
+13.687,price_change_1h,"entry=8.627146911e-05 at 2026-11-23T22:00:00Z, t0+1h=0.0003391580462",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,293.1289
+13.687,price_change_6h,"entry=8.627146911e-05 at 2026-11-23T22:00:00Z, t0+6h=0.0003894541609",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,351.4287
+13.687,price_change_24h,"entry=8.627146911e-05 at 2026-11-23T22:00:00Z, t0+24h=0.0009768147335",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,1032.257
+13.687,price_change_7d,"entry=8.627146911e-05, t0+7d=0.0005274485171",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,511.3823
+13.687,volume_retention,"vol day+1=$2886528.52, day+7=$259357.25 (day0 partial: $1434629.55)",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,0.0899
+13.687,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,NOT_COMPUTABLE_ON_PLAN,
+13.687,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,NOT_COMPUTABLE_ON_PLAN,
+13.687,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,ROLLING_ONLY,
+13.687,pool_inactivity,0/329 empty hourly intervals (share of flat hours) over 328h observed,FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,0.0
+220.57,price_change_1h,no hourly candle at/after pool_created_at,Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,NOT_COMPUTABLE,
+220.57,price_change_6h,no hourly candle at/after pool_created_at,Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,NOT_COMPUTABLE,
+220.57,price_change_24h,no hourly candle at/after pool_created_at,Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,NOT_COMPUTABLE,
+220.57,price_change_7d,no daily candle covering t0+7d,Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,GAP,
+220.57,volume_retention,missing day+1 or day+7 candle,Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,GAP,
+220.57,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,NOT_COMPUTABLE_ON_PLAN,
+220.57,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,NOT_COMPUTABLE_ON_PLAN,
+220.57,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,ROLLING_ONLY,
+220.57,pool_inactivity,fewer than 2 hourly candles,Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE,SOL / USDC,NOT_COMPUTABLE,
+0.479,price_change_1h,"entry=0.001420828579 at 2026-12-07T03:00:00Z, t0+1h=0.001501501435",4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,COMPUTED,5.6779
+0.479,price_change_6h,"entry=0.001420828579 at 2026-12-07T03:00:00Z, t0+6h=0.001557032036",4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,COMPUTED,9.5862
+0.479,price_change_24h,pool age 11.5h < 24h at collection time,4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,NOT_YET_ELAPSED,
+0.479,price_change_7d,pool age 0.5d < 7d,4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,NOT_YET_ELAPSED,
+0.479,volume_retention,only 1 daily candles,4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,NOT_COMPUTABLE,
+0.479,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,NOT_COMPUTABLE_ON_PLAN,
+0.479,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,NOT_COMPUTABLE_ON_PLAN,
+0.479,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,ROLLING_ONLY,
+0.479,pool_inactivity,0/12 empty hourly intervals (share of flat hours) over 11h observed,4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR,PumpFrog / SOL,COMPUTED,0.0
+1.052,price_change_1h,no hourly candle at/after pool_created_at,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE,
+1.052,price_change_6h,no hourly candle at/after pool_created_at,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE,
+1.052,price_change_24h,no hourly candle at/after pool_created_at,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE,
+1.052,price_change_7d,pool age 1.1d < 7d,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_YET_ELAPSED,
+1.052,volume_retention,only 0 daily candles,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE,
+1.052,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE_ON_PLAN,
+1.052,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE_ON_PLAN,
+1.052,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,ROLLING_ONLY,
+1.052,pool_inactivity,fewer than 2 hourly candles,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE,
+5.959,price_change_1h,"entry=6.570764514e-05 at 2026-12-01T16:00:00Z, t0+1h=6.570764514e-05",DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED,0.0
+5.959,price_change_6h,"entry=6.570764514e-05 at 2026-12-01T16:00:00Z, t0+6h=0.0002326137124",DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED,254.0132
+5.959,price_change_24h,"entry=6.570764514e-05 at 2026-12-01T16:00:00Z, t0+24h=0.0002195877419",DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED,234.189
+5.959,price_change_7d,pool age 6.0d < 7d,DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,NOT_YET_ELAPSED,
+5.959,volume_retention,pool younger than 8 days,DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,NOT_YET_ELAPSED,
+5.959,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,NOT_COMPUTABLE_ON_PLAN,
+5.959,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,NOT_COMPUTABLE_ON_PLAN,
+5.959,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,ROLLING_ONLY,
+5.959,pool_inactivity,1/144 empty hourly intervals (share of flat hours) over 143h observed,DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED,0.0069
+753.776,price_change_1h,no hourly candle covering t0+1h (gap or out of range),GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,GAP,
+753.776,price_change_6h,no hourly candle covering t0+6h (gap or out of range),GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,GAP,
+753.776,price_change_24h,no hourly candle covering t0+24h (gap or out of range),GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,GAP,
+753.776,price_change_7d,no daily candle covering t0+7d,GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,GAP,
+753.776,volume_retention,missing day+1 or day+7 candle,GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,GAP,
+753.776,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,NOT_COMPUTABLE_ON_PLAN,
+753.776,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,NOT_COMPUTABLE_ON_PLAN,
+753.776,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,ROLLING_ONLY,
+753.776,pool_inactivity,1/1001 empty hourly intervals (share of flat hours) over 1000h observed,GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k,AVA / SOL,COMPUTED,0.001
+0.002,price_change_1h,no hourly candle at/after pool_created_at,FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,NOT_COMPUTABLE,
+0.002,price_change_6h,no hourly candle at/after pool_created_at,FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,NOT_COMPUTABLE,
+0.002,price_change_24h,no hourly candle at/after pool_created_at,FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,NOT_COMPUTABLE,
+0.002,price_change_7d,pool age 0.0d < 7d,FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,NOT_YET_ELAPSED,
+0.002,volume_retention,only 1 daily candles,FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,NOT_COMPUTABLE,
+0.002,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,NOT_COMPUTABLE_ON_PLAN,
+0.002,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,NOT_COMPUTABLE_ON_PLAN,
+0.002,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,ROLLING_ONLY,
+0.002,pool_inactivity,fewer than 2 hourly candles,FCvuBjBbCJvUBuMGjadGG9gARZgvqPL4eNZnLs4FQE5F,Litcine / SOL,NOT_COMPUTABLE,
+1.95,price_change_1h,"entry=0.2077133543 at 2026-12-05T15:00:00Z, t0+1h=0.2039352627",GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,COMPUTED,-1.8189
+1.95,price_change_6h,no hourly candle covering t0+6h (gap or out of range),GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,GAP,
+1.95,price_change_24h,"entry=0.2077133543 at 2026-12-05T15:00:00Z, t0+24h=0.5446140149",GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,COMPUTED,162.195
+1.95,price_change_7d,pool age 1.9d < 7d,GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,NOT_YET_ELAPSED,
+1.95,volume_retention,pool younger than 8 days,GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,NOT_YET_ELAPSED,
+1.95,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,NOT_COMPUTABLE_ON_PLAN,
+1.95,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,NOT_COMPUTABLE_ON_PLAN,
+1.95,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,ROLLING_ONLY,
+1.95,pool_inactivity,3/48 empty hourly intervals (share of flat hours) over 47h observed,GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD,ACR / SOL,COMPUTED,0.0625
+3.653,price_change_1h,no hourly candle covering t0+1h (gap or out of range),Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,GAP,
+3.653,price_change_6h,no hourly candle covering t0+6h (gap or out of range),Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,GAP,
+3.653,price_change_24h,"entry=64.74 at 2026-12-04T15:00:00Z, t0+24h=56.07396476",Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,COMPUTED,-13.3859
+3.653,price_change_7d,pool age 3.7d < 7d,Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,NOT_YET_ELAPSED,
+3.653,volume_retention,pool younger than 8 days,Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,NOT_YET_ELAPSED,
+3.653,activity_retention,only rolling-window counts (m5..h24) or 24h trade tail available; historical activity needs trades/range (Analyst+),Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,NOT_COMPUTABLE_ON_PLAN,
+3.653,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,NOT_COMPUTABLE_ON_PLAN,
+3.653,buy_sell_ratio,"pool object exposes buys/sells for m5..h24 relative to NOW, not relative to launch",Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,ROLLING_ONLY,
+3.653,pool_inactivity,2/71 empty hourly intervals (share of flat hours) over 70h observed,Cfgiu7ga9wa7PWN9KuvrM81CZ8kUDYyFD2XBiRCTYHuc,SOL / USDC,COMPUTED,0.0282

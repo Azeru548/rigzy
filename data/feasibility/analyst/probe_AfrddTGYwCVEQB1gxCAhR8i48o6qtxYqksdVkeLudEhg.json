@@ -1,0 +1,60 @@
+{
+  "label": "orca_124d",
+  "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+  "pool_name": "STONK / SOL",
+  "pool_created_at": "2026-08-05T03:58:13Z",
+  "reserve_in_usd": "756715.9558",
+  "daily_skip_empty": {
+    "count": 119,
+    "earliest": "2026-08-05T00:00:00Z",
+    "latest": "2026-12-07T00:00:00Z",
+    "zero_volume_candles": 0,
+    "span_hours": 2976.0,
+    "pages": 1,
+    "stop_reason": "creation_reached",
+    "gap_after_creation_days": -0.165
+  },
+  "daily_fill_empty": {
+    "count": 125,
+    "earliest": "2026-08-05T00:00:00Z",
+    "latest": "2026-12-07T00:00:00Z",
+    "zero_volume_candles": 6,
+    "span_hours": 2976.0,
+    "pages": 1,
+    "stop_reason": "creation_reached",
+    "gap_after_creation_days": -0.165
+  },
+  "hourly": {
+    "count": 2798,
+    "earliest": "2026-08-05T03:00:00Z",
+    "latest": "2026-12-07T14:00:00Z",
+    "zero_volume_candles": 0,
+    "span_hours": 2987.0,
+    "pages": 3,
+    "stop_reason": "creation_reached",
+    "gap_after_creation_hours": -0.97
+  },
+  "trades_range": {
+    "pages": 5,
+    "count": 1500,
+    "complete": false,
+    "error": null,
+    "window_from": "2026-08-05T03:58:13Z",
+    "window_to": "2026-09-04T03:58:13Z",
+    "earliest_trade": "2026-09-03T20:22:59Z",
+    "latest_trade": "2026-09-04T03:56:55Z",
+    "buys": 704,
+    "sells": 796,
+    "volume_usd": 435308.53
+  },
+  "liquidity_events": {
+    "pages": 1,
+    "count": 0,
+    "complete": true,
+    "note": "request_failed_or_unsupported",
+    "earliest": null,
+    "latest": null,
+    "adds": 0,
+    "removes": 0
+  }
+}

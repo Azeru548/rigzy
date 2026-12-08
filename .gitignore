@@ -1,0 +1,19 @@
+# local secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+
+# generated feasibility output is committed on purpose (sanitized, no secrets)
+# data/feasibility/ is intentionally tracked
+
+# local database and virtualenv
+.venv/
+var/
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/

@@ -1,0 +1,109 @@
+age_days,metric,note,pool_address,pool_name,status,value
+0.565,price_change_1h,"entry=0.00207660195 at 2026-12-07T01:00:00Z, t0+1h=0.003694544019",bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,COMPUTED,77.913
+0.565,price_change_6h,"entry=0.00207660195 at 2026-12-07T01:00:00Z, t0+6h=0.00407881831",bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,COMPUTED,96.4179
+0.565,price_change_24h,pool age 13.6h < 24h at collection time,bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,NOT_YET_ELAPSED,
+0.565,price_change_7d,pool age 0.6d < 7d,bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,NOT_YET_ELAPSED,
+0.565,volume_retention,only 1 daily candles,bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,NOT_COMPUTABLE,
+0.565,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,GAP,
+0.565,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,NOT_COMPUTABLE_ON_PLAN,
+0.565,buy_sell_ratio,"buys=543, sells=357 over trades returned in slice 2026-12-07T14:06:42Z .. 2026-12-07T14:17:47Z; slice does NOT start at launch - full pagination needed",bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,COMPUTED_TAIL_SLICE,1.521
+0.565,pool_inactivity,0/15 empty hourly intervals (share of flat hours) over 14h observed,bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN,LAURA / SOL,COMPUTED,0.0
+1.141,price_change_1h,"entry=2.442189396e-05 at 2026-12-06T11:00:00Z, t0+1h=1.660542349e-05",A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED,-32.006
+1.141,price_change_6h,"entry=2.442189396e-05 at 2026-12-06T11:00:00Z, t0+6h=0.0001231408284",A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED,404.2231
+1.141,price_change_24h,"entry=2.442189396e-05 at 2026-12-06T11:00:00Z, t0+24h=0.0001575501167",A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED,545.1183
+1.141,price_change_7d,pool age 1.1d < 7d,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,NOT_YET_ELAPSED,
+1.141,volume_retention,only 2 daily candles,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,NOT_COMPUTABLE,
+1.141,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,GAP,
+1.141,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,NOT_COMPUTABLE_ON_PLAN,
+1.141,buy_sell_ratio,"buys=501, sells=399 over trades returned in slice 2026-12-07T08:37:57Z .. 2026-12-07T14:18:18Z; slice does NOT start at launch - full pagination needed",A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED_TAIL_SLICE,1.2556
+1.141,pool_inactivity,0/29 empty hourly intervals (share of flat hours) over 28h observed,A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f,MINT / SOL,COMPUTED,0.0
+6.492,price_change_1h,"entry=0.001032035119 at 2026-12-01T03:00:00Z, t0+1h=0.001030792503",BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,COMPUTED,-0.1204
+6.492,price_change_6h,"entry=0.001032035119 at 2026-12-01T03:00:00Z, t0+6h=0.001023572941",BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,COMPUTED,-0.82
+6.492,price_change_24h,"entry=0.001032035119 at 2026-12-01T03:00:00Z, t0+24h=0.001094118345",BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,COMPUTED,6.0156
+6.492,price_change_7d,pool age 6.5d < 7d,BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,NOT_YET_ELAPSED,
+6.492,volume_retention,pool younger than 8 days,BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,NOT_YET_ELAPSED,
+6.492,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,GAP,
+6.492,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,NOT_COMPUTABLE_ON_PLAN,
+6.492,buy_sell_ratio,"buys=900, sells=0 over trades returned in slice 2026-12-07T14:03:54Z .. 2026-12-07T14:19:20Z; slice does NOT start at launch - full pagination needed",BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,COMPUTED_TAIL_SLICE,
+6.492,pool_inactivity,19/157 empty hourly intervals (share of flat hours) over 156h observed,BJ95wP5e4RmLJVcGd1KCG2L8k4tsSCQuik9DhBTGaGwv,ABR / SOL,COMPUTED,0.121
+13.714,price_change_1h,"entry=8.627146911e-05 at 2026-11-23T22:00:00Z, t0+1h=0.0003391580462",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,293.1289
+13.714,price_change_6h,"entry=8.627146911e-05 at 2026-11-23T22:00:00Z, t0+6h=0.0003894541609",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,351.4287
+13.714,price_change_24h,"entry=8.627146911e-05 at 2026-11-23T22:00:00Z, t0+24h=0.0009768147335",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,1032.257
+13.714,price_change_7d,"entry=8.627146911e-05, t0+7d=0.0005274485171",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,511.3823
+13.714,volume_retention,"vol day+1=$2886528.52, day+7=$259357.25 (day0 partial: $1434629.55)",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,0.0899
+13.714,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,GAP,
+13.714,liquidity_retention,"net liquidity events ($33 added, $33 removed) from 2 events; no absolute reserve at t0, so a ratio is not computable",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,PARTIAL,-0.28
+13.714,buy_sell_ratio,"buys=517, sells=383 over trades returned in slice 2026-12-07T03:01:40Z .. 2026-12-07T14:19:40Z; slice does NOT start at launch - full pagination needed",FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED_TAIL_SLICE,1.3499
+13.714,pool_inactivity,0/330 empty hourly intervals (share of flat hours) over 329h observed,FnHWfV49ywCtGCDTyf34AVN8BiXxcgXUKqLctkrkP1gQ,JIMMY / SOL,COMPUTED,0.0
+220.595,price_change_1h,no hourly candle covering t0+1h (gap or out of range),23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,GAP,
+220.595,price_change_6h,no hourly candle covering t0+6h (gap or out of range),23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,GAP,
+220.595,price_change_24h,no hourly candle covering t0+24h (gap or out of range),23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,GAP,
+220.595,price_change_7d,no daily candle covering t0+7d,23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,GAP,
+220.595,volume_retention,missing day+1 or day+7 candle,23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,GAP,
+220.595,activity_retention,trade slice covers only 5 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,GAP,
+220.595,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,NOT_COMPUTABLE_ON_PLAN,
+220.595,buy_sell_ratio,"buys=502, sells=398 over trades returned in slice 2026-05-26T19:21:17Z .. 2026-05-30T23:04:03Z; slice does NOT start at launch - full pagination needed",23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,COMPUTED_TAIL_SLICE,1.2613
+220.595,pool_inactivity,10/2010 empty hourly intervals (share of flat hours) over 2009h observed,23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,USDT / USDC,COMPUTED,0.005
+0.553,price_change_1h,"entry=0.0004012334274 at 2026-12-07T02:00:00Z, t0+1h=0.0004161792684",GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,COMPUTED,3.725
+0.553,price_change_6h,"entry=0.0004012334274 at 2026-12-07T02:00:00Z, t0+6h=0.000235490659",GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,COMPUTED,-41.3083
+0.553,price_change_24h,pool age 13.3h < 24h at collection time,GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,NOT_YET_ELAPSED,
+0.553,price_change_7d,pool age 0.6d < 7d,GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,NOT_YET_ELAPSED,
+0.553,volume_retention,only 1 daily candles,GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,NOT_COMPUTABLE,
+0.553,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,GAP,
+0.553,liquidity_retention,"net liquidity events ($1 added, $1 removed) from 2 events; no absolute reserve at t0, so a ratio is not computable",GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,PARTIAL,0.35
+0.553,buy_sell_ratio,"buys=554, sells=346 over trades returned in slice 2026-12-07T13:50:26Z .. 2026-12-07T14:21:17Z; slice does NOT start at launch - full pagination needed",GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,COMPUTED_TAIL_SLICE,1.6012
+0.553,pool_inactivity,0/14 empty hourly intervals (share of flat hours) over 13h observed,GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn,BITCOINER / WBTC,COMPUTED,0.0
+1.078,price_change_1h,"entry=0.0001433613088 at 2026-12-06T13:00:00Z, t0+1h=0.0001617679034",2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,COMPUTED,12.8393
+1.078,price_change_6h,"entry=0.0001433613088 at 2026-12-06T13:00:00Z, t0+6h=0.0005866348076",2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,COMPUTED,309.2002
+1.078,price_change_24h,"entry=0.0001433613088 at 2026-12-06T13:00:00Z, t0+24h=0.000517993302",2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,COMPUTED,261.3202
+1.078,price_change_7d,pool age 1.1d < 7d,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_YET_ELAPSED,
+1.078,volume_retention,only 2 daily candles,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE,
+1.078,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,GAP,
+1.078,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,NOT_COMPUTABLE_ON_PLAN,
+1.078,buy_sell_ratio,"buys=553, sells=347 over trades returned in slice 2026-12-07T12:56:00Z .. 2026-12-07T14:21:19Z; slice does NOT start at launch - full pagination needed",2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,COMPUTED_TAIL_SLICE,1.5937
+1.078,pool_inactivity,0/27 empty hourly intervals (share of flat hours) over 26h observed,2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c,Blip / WBTC,COMPUTED,0.0
+5.985,price_change_1h,"entry=6.570764514e-05 at 2026-12-01T16:00:00Z, t0+1h=6.570764514e-05",DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED,0.0
+5.985,price_change_6h,"entry=6.570764514e-05 at 2026-12-01T16:00:00Z, t0+6h=0.0002326137124",DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED,254.0132
+5.985,price_change_24h,"entry=6.570764514e-05 at 2026-12-01T16:00:00Z, t0+24h=0.0002195877419",DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED,234.189
+5.985,price_change_7d,pool age 6.0d < 7d,DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,NOT_YET_ELAPSED,
+5.985,volume_retention,pool younger than 8 days,DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,NOT_YET_ELAPSED,
+5.985,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,GAP,
+5.985,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,NOT_COMPUTABLE_ON_PLAN,
+5.985,buy_sell_ratio,"buys=453, sells=447 over trades returned in slice 2026-12-07T14:07:36Z .. 2026-12-07T14:21:51Z; slice does NOT start at launch - full pagination needed",DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED_TAIL_SLICE,1.0134
+5.985,pool_inactivity,1/145 empty hourly intervals (share of flat hours) over 144h observed,DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc,FUNNY / SOL,COMPUTED,0.0069
+220.597,price_change_1h,no hourly candle covering t0+1h (gap or out of range),8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,GAP,
+220.597,price_change_6h,no hourly candle covering t0+6h (gap or out of range),8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,GAP,
+220.597,price_change_24h,no hourly candle covering t0+24h (gap or out of range),8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,GAP,
+220.597,price_change_7d,no daily candle covering t0+7d,8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,GAP,
+220.597,volume_retention,missing day+1 or day+7 candle,8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,GAP,
+220.597,activity_retention,trade slice covers only 2 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,GAP,
+220.597,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,NOT_COMPUTABLE_ON_PLAN,
+220.597,buy_sell_ratio,"buys=409, sells=491 over trades returned in slice 2026-05-30T22:47:49Z .. 2026-05-31T00:00:02Z; slice does NOT start at launch - full pagination needed",8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,COMPUTED_TAIL_SLICE,0.833
+220.597,pool_inactivity,0/2000 empty hourly intervals (share of flat hours) over 1999h observed,8sLbNZoA1cfnvMJLPfp98ZLAnFSYCFApfJKMbiXNLwxj,SOL / USDC 0.01%,COMPUTED,0.0
+0.772,price_change_1h,"entry=0.0001359309433 at 2026-12-06T20:00:00Z, t0+1h=0.0003116272053",GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,COMPUTED,129.2541
+0.772,price_change_6h,"entry=0.0001359309433 at 2026-12-06T20:00:00Z, t0+6h=1.98124236e-05",GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,COMPUTED,-85.4246
+0.772,price_change_24h,pool age 18.5h < 24h at collection time,GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,NOT_YET_ELAPSED,
+0.772,price_change_7d,pool age 0.8d < 7d,GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,NOT_YET_ELAPSED,
+0.772,volume_retention,only 2 daily candles,GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,NOT_COMPUTABLE,
+0.772,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,GAP,
+0.772,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,NOT_COMPUTABLE_ON_PLAN,
+0.772,buy_sell_ratio,"buys=366, sells=534 over trades returned in slice 2026-12-07T02:45:30Z .. 2026-12-07T14:20:44Z; slice does NOT start at launch - full pagination needed",GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,COMPUTED_TAIL_SLICE,0.6854
+0.772,pool_inactivity,0/20 empty hourly intervals (share of flat hours) over 19h observed,GuQsbRtgjucbFG21wyvHMAC9zTPSdPJsHS96XoLHt2Rt,LAURA / WBTC,COMPUTED,0.0
+1.755,price_change_1h,"entry=0.196783605 at 2026-12-05T23:00:00Z, t0+1h=0.196783605",AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,COMPUTED,0.0
+1.755,price_change_6h,no hourly candle covering t0+6h (gap or out of range),AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,GAP,
+1.755,price_change_24h,"entry=0.196783605 at 2026-12-05T23:00:00Z, t0+24h=0.003852013729",AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,COMPUTED,-98.0425
+1.755,price_change_7d,pool age 1.8d < 7d,AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,NOT_YET_ELAPSED,
+1.755,volume_retention,pool younger than 8 days,AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,NOT_YET_ELAPSED,
+1.755,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,GAP,
+1.755,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,NOT_COMPUTABLE_ON_PLAN,
+1.755,buy_sell_ratio,"buys=600, sells=300 over trades returned in slice 2026-12-07T13:49:25Z .. 2026-12-07T14:22:40Z; slice does NOT start at launch - full pagination needed",AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,COMPUTED_TAIL_SLICE,2.0
+1.755,pool_inactivity,7/43 empty hourly intervals (share of flat hours) over 42h observed,AU5Guv7nrmGnhM2kfJu8xNeag4ETgj8jUGGfke9ZhBzJ,ACR / SOL,COMPUTED,0.1628
+6.616,price_change_1h,"entry=7.405604418e-05 at 2026-12-01T00:00:00Z, t0+1h=7.763937145e-05",4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,COMPUTED,4.8387
+6.616,price_change_6h,"entry=7.405604418e-05 at 2026-12-01T00:00:00Z, t0+6h=7.735365497e-05",4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,COMPUTED,4.4529
+6.616,price_change_24h,"entry=7.405604418e-05 at 2026-12-01T00:00:00Z, t0+24h=0.0002173705649",4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,COMPUTED,193.5217
+6.616,price_change_7d,pool age 6.6d < 7d,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_YET_ELAPSED,
+6.616,volume_retention,pool younger than 8 days,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_YET_ELAPSED,
+6.616,activity_retention,trade slice covers only 1 day(s); day+1/day+7 outside the page-capped slice (endpoint returns newest first),4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,GAP,
+6.616,liquidity_retention,no reserve/liq history in OHLCV; liquidity_events is Analyst+ and documented from May 2026,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,NOT_COMPUTABLE_ON_PLAN,
+6.616,buy_sell_ratio,"buys=454, sells=446 over trades returned in slice 2026-12-07T13:57:22Z .. 2026-12-07T14:23:01Z; slice does NOT start at launch - full pagination needed",4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,COMPUTED_TAIL_SLICE,1.0179
+6.616,pool_inactivity,10/160 empty hourly intervals (share of flat hours) over 159h observed,4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR,NAUGHTY / SOL,COMPUTED,0.0625
