@@ -1,0 +1,153 @@
+{
+  "job": "discover",
+  "run_id": "discover-20261208T1300Z-26f61fac",
+  "outcome": "ok",
+  "dry_run": false,
+  "started_at": "2026-12-08T13:00:55Z",
+  "finished_at": "2026-12-08T13:00:55Z",
+  "budget": {
+    "hour_cap": 1200,
+    "day_cap": 12000
+  },
+  "counters": {
+    "sources": {
+      "new_pools": {
+        "pages": 2,
+        "rows": 40,
+        "failed_pages": 0
+      },
+      "megafilter": {
+        "pages": 2,
+        "rows": 40,
+        "failed_pages": 0
+      },
+      "trending_pools": {
+        "pages": 1,
+        "rows": 20,
+        "failed_pages": 0
+      }
+    },
+    "pages_requested": 5,
+    "pages_ok": 5,
+    "pages_failed": 0,
+    "records": 100,
+    "valid": 100,
+    "invalid": 0,
+    "unresolved": 0,
+    "pools_inserted": 60,
+    "pools_updated": 40,
+    "tokens_inserted": 59,
+    "tokens_updated": 41,
+    "classification": {
+      "candidate": 46,
+      "duplicate_pool": 1,
+      "major_asset_pair": 0,
+      "other_exclusion": 13
+    },
+    "calls": 5,
+    "cache_hits": 0,
+    "budget_exhausted": false,
+    "dry_run": false,
+    "frequency_majors": []
+  },
+  "error": null,
+  "rejected": [],
+  "sample_pools": [
+    {
+      "address": "76L8EaeUTvseEGcGF6moovoBcxfjK2sDB6qVc8wpF8iu",
+      "dex": "pump-fun",
+      "launched_mint": "Dj4QgKYwYpDcV38NPeHj8xp9LjvzEJrFWiwXfNvTpZNj",
+      "direction": "base",
+      "quote_mint": "So11111111111111111111111111111111111111112",
+      "quote_class": "SOL",
+      "pool_created_at": "2026-12-08T12:59:51Z",
+      "category": "candidate",
+      "source": "new_pools",
+      "page": 1
+    },
+    {
+      "address": "3UCUeDfaazEoavhsEiQoXuNM27h134ZZtb9MzkNVd4jT",
+      "dex": "raydium-launchlab",
+      "launched_mint": "3E5DTjVHhgKgHvnAzi9zWR2vHqrrqtF6hBcno9BVFhDw",
+      "direction": "base",
+      "quote_mint": "So11111111111111111111111111111111111111112",
+      "quote_class": "SOL",
+      "pool_created_at": "2026-12-08T12:59:49Z",
+      "category": "candidate",
+      "source": "new_pools",
+      "page": 1
+    },
+    {
+      "address": "BYkyF8YaZ1pJPoBgWK3r1iEs9RiTzrVtrYicKdoYEDKU",
+      "dex": "pump-fun",
+      "launched_mint": "3tv7H5HnF3MEHMrbCp32QkDYusnG5gMcoF6HF7Zopump",
+      "direction": "base",
+      "quote_mint": "So11111111111111111111111111111111111111112",
+      "quote_class": "SOL",
+      "pool_created_at": "2026-12-08T12:59:47Z",
+      "category": "candidate",
+      "source": "new_pools",
+      "page": 1
+    },
+    {
+      "address": "9BRXwU27e8KseUQxbyAb8CnyrXQrvAXkR4K2M2Vz1mCo",
+      "dex": "meteora-damm-v2",
+      "launched_mint": "BngwreqNN3w86jnvBBXL3upFUQsgZmgFY67s1ko9nU8k",
+      "direction": "base",
+      "quote_mint": "So11111111111111111111111111111111111111112",
+      "quote_class": "SOL",
+      "pool_created_at": "2026-12-08T12:59:46Z",
+      "category": "candidate",
+      "source": "new_pools",
+      "page": 1
+    },
+    {
+      "address": "D44qfaw9uuj1Gskcz48ZcmqGRwT7dcMqRif7kXisMq91",
+      "dex": "pump-fun",
+      "launched_mint": "CE5dG9iD6hvegw197UdLd2ZUcKzEur3Ytkdj9tLtpump",
+      "direction": "base",
+      "quote_mint": "So11111111111111111111111111111111111111112",
+      "quote_class": "SOL",
+      "pool_created_at": "2026-12-08T12:59:44Z",
+      "category": "candidate",
+      "source": "new_pools",
+      "page": 1
+    },
+    {
+      "address": "Arb7ucXw1GXavkwBmBqMo5c2b3r5PSQq9VvmLUqu5TnL",
+      "dex": "pump-fun",
+      "launched_mint": "JDtEJXBrPiEy9S8hRKoBhcPccMBENdk59QMst5LHpump",
+      "direction": "base",
+      "quote_mint": "So11111111111111111111111111111111111111112",
+      "quote_class": "SOL",
+      "pool_created_at": "2026-12-08T12:59:44Z",
+      "category": "candidate",
+      "source": "new_pools",
+      "page": 1
+    },
+    {
+      "address": "tCZZMsRxpmJhNZaM69QeaZHoSjduaPaYNELfjTEGk2i",
+      "dex": "pump-fun",
+      "launched_mint": "27DoygLv113X5ZGC9dULU3cq73Ay6h5PJLceW1cUpump",
+      "direction": "base",
+      "quote_mint": "So11111111111111111111111111111111111111112",
+      "quote_class": "SOL",
+      "pool_created_at": "2026-12-08T12:59:44Z",
+      "category": "candidate",
+      "source": "new_pools",
+      "page": 1
+    },
+    {
+      "address": "GdsjsZqxqnt8sAiBuAPsCnVppqF8gangdaFAv59L3hTF",
+      "dex": "pumpswap",
+      "launched_mint": "jgoE4imyr6TtxfPT63aA9AsU6gGs76CByqzVJHypump",
+      "direction": "base",
+      "quote_mint": "So11111111111111111111111111111111111111112",
+      "quote_class": "SOL",
+      "pool_created_at": "2026-12-08T12:59:41Z",
+      "category": "candidate",
+      "source": "new_pools",
+      "page": 1
+    }
+  ]
+}

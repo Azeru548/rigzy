@@ -16,7 +16,6 @@ import pytest
 
 from backend.jobs.discover import (
     EXIT_FAILED,
-    EXIT_OK,
     EXIT_PARTIAL,
     DiscoveryOptions,
     make_run_id,
@@ -133,11 +132,6 @@ def feed(items: list[dict], *, with_included: bool = True, meta: dict | None = N
                 included.append(resource)
         body["included"] = included
     return body
-
-
-def _symbol_map(items: list[dict]) -> dict[str, tuple[str, str]]:
-    """Symbols a test wanted, so ``feed`` can carry them without guessing."""
-    return {}
 
 
 def rich_feed(items: list[dict], symbols: dict[str, tuple[str, str]] | None = None) -> dict:

@@ -1,8 +1,8 @@
 # Rigzy
 
 Solana token-launch intelligence. This repository contains the Phase 0/1/2 research
-deliverables, the **M0 database foundation** and the **M1 CoinGecko client**. Ingestion jobs,
-the read API and the UI are not implemented yet.
+deliverables, the **M0 database foundation**, the **M1 CoinGecko client** and the **M2 discovery
+job**. Token resolution, metrics, the read API and the UI are not implemented yet.
 
 ## Status
 
@@ -12,11 +12,12 @@ the read API and the UI are not implemented yet.
 | Phase 1 | Cohort validation | complete (`research/PHASE_1_COHORT_VALIDATION.md`) |
 | Phase 2 | MVP spec, data model, architecture | complete (`research/PHASE_2_*.md`) |
 | M0 | SQLite schema + migration foundation | complete |
-| **M1** | **CoinGecko client: throttle, retries, ledger, cache** | **complete** |
-| M2–M8 | discovery, metrics, cohorts, API, UI, deploy | not started |
+| M1 | CoinGecko client: throttle, retries, ledger, cache | complete |
+| **M2** | **`discover` job: new_pools/megafilter/trending, pool upsert, age + major-pair classification** | **complete** |
+| M3–M8 | resolution, metrics, cohorts, API, UI, deploy | not started |
 
-M1 delivers a tested client that M2/M3/M5 can call. There is deliberately no ingestion job, no
-route and no frontend.
+M2 stores raw pool records and the launched mint's first-seen creation time; it does not decide
+the canonical pool (`relation` stays `unknown` until M3), fetch candles or expose a route.
 
 ## Layout
 
@@ -34,7 +35,11 @@ backend/
     client.py            transport, throttle, retries, ledger, http_cache, single flight
     coingecko.py         typed wrappers: feeds, token pools, pool detail, OHLCV
     errors.py            failure vocabulary + credential redaction
-  tests/                 pytest suite (schema, migrations, constraints, client, cache, budget)
+  jobs/
+    pool_records.py      M2 feed parsing, validation, majors, structural classification
+    discover.py          M2 discovery job + CLI (pagination, upserts, run record, report)
+  tests/                 pytest suite (schema, migrations, client, cache, budget, discovery)
+samples/                 sanitized run reports kept as evidence
 scripts/                 Phase 0/1/2 research harnesses
 pytest.ini
 requirements.txt
@@ -256,6 +261,118 @@ non-cache attempt, zero for a cache hit. This API returns no usage or billing he
 smoke test did not read any. Actual billing is reconcilable only in the CoinGecko dashboard;
 the 1,200/h and 12,000/day caps are call counts, not currency.
 
+## Discovery job (M2)
+
+`backend/jobs/discover.py` pages the verified discovery feeds, validates each record, classifies
+it with the Phase 1 structural rules and upserts the result. It writes no candles and no metrics;
+canonical-pool resolution is M3, which consumes the `pool.relation='unknown'` rows left here.
+
+```bash
+set -a; . ./.env; set +a                                   # COINGECKO_API_KEY
+./.venv/Scripts/python -m backend.jobs.discover --db var/rigzy.db
+./.venv/Scripts/python -m backend.jobs.discover --pages 1 --dry-run
+./.venv/Scripts/python -m backend.jobs.discover --sources new_pools --pages 5 \
+    --report var/m2_discovery_report.json
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--db` | `DB_PATH` or `var/rigzy.db` | target database (migrated on start) |
+| `--sources` | `new_pools,megafilter,trending_pools` | which feeds to page |
+| `--pages` | `2 / 2 / 1` per source | pages per source |
+| `--max-pages` | `20` | hard cap on total page requests in one run |
+| `--dry-run` | off | parse, validate and classify without writing token/pool rows |
+| `--report` | none | write the sanitized JSON run report (`samples/m2-discovery-sample.json`) |
+| `--run-id` | derived | override the deterministic `discover-<window>-<hash8>` id |
+
+Exit codes: **0** success, **3** partial (a page failed, or the budget stopped the run before
+its planned pages), **1** failed (no page succeeded, auth error, configuration error). A partial
+run keeps everything it already committed.
+
+### What a run does
+
+1. **Pagination** is page-based and bounded. `new_pools` returns `meta: {}` (M1 live run), so
+   `meta` is never read: a page shorter than 20 rows ends that source, and `--pages` /
+   `--max-pages` bound the rest. Every page goes through the M1 client, so the shared 2.5 rps
+   bucket, the 1,200/h and 12,000/day caps, the retries and the ledger all apply.
+2. **Parsing** reads `attributes.address`, `attributes.pool_created_at`,
+   `attributes.reserve_in_usd`, and the `relationships.base_token` / `quote_token` / `dex`
+   references, resolving symbols from the top-level `included` resources. Base/quote/dex are
+   *not* in `attributes` — M1's live run confirmed that, and nothing here assumes otherwise.
+3. **Classification** uses only the Phase 1 rules (below).
+4. **Persistence** is one transaction per page: `token` upserted on `mint`, `pool` on `address`,
+   then a per-mint reconciliation that fixes the earliest pool as `candidate` and everything else
+   as `duplicate_pool`.
+5. **Run record**: one `ingest_run` row (`job='discover'`, outcome, counters) and one
+   `api_request` row per attempt, so `v_api_budget` and the run history stay truthful.
+
+### Classification rules (Phase 1 §3–§4)
+
+| Outcome | Rule | Written as |
+|---|---|---|
+| `candidate` | the non-major leg is the launched mint and the pool is ≤30 days old | `relation='unknown'`, `category='candidate'` |
+| `major_asset_pair` | **both** legs are majors/stables (`SOL / USDC`, `USDT / USDC`, `cbBTC / WBTC`) | `relation='excluded'`, token `EXCLUDED` |
+| `other_exclusion` | the pool was created more than 30 days ago — an established market | `relation='excluded'` |
+| `duplicate_pool` | another pool of the same mint is earlier | `category='duplicate_pool'` |
+| unresolved | no launched mint can be determined (missing base token, or a major base with no quote leg) | nothing written; counted and reported with a reason |
+
+Majors are the Phase 1 known-mint table, plus any leg whose side-loaded symbol is a known
+major/stable ticker, plus the `USD…` stable prefix. All matching is case-insensitive. The quote-
+frequency heuristic (≥3 quote legs) is **computed and reported, not applied**: excluding a real
+launch because three other pools quoted it would be a silent discard, which M2 must not do.
+Symbols are stored as display strings only — two mints sharing a symbol stay two tokens.
+
+### Idempotency and metadata quality
+
+* A repeat run inside the feed's 120 s cache makes **0 network calls** and 0 new rows.
+* On conflict nothing is blanked: `COALESCE` keeps an existing symbol, name, quote mint/symbol,
+  reserve snapshot and `created_ts`; a quote class only upgrades from `OTHER`; `pool.dex` only
+  improves.
+* `token.launch_ts` only ever moves **earlier** and `token.launch_day` is recomputed with it.
+* `pool.relation` is never reset to `unknown`: once M3 marks a pool `canonical`/`sibling` it
+  stays, and an exclusion only escalates.
+* `token.state` is never downgraded (`RESOLVED`/`OBSERVING` survive a re-run). A token whose
+  every known pool is excluded becomes `EXCLUDED` with the `discovery_excluded` flag; if an
+  eligible pool later appears, the flag is cleared and the state returns to `DISCOVERED`.
+* A failed page is rolled back on its own: pages already committed stay, the run is `partial`.
+
+### Live run (2026-12-08 13:00 UTC)
+
+`python -m backend.jobs.discover --db var/m2_discovery.db` with the default 5 pages, through the
+real client (bucket, caps, ledger, cache). Full report: `samples/m2-discovery-sample.json`.
+
+| Metric | Value |
+|---|---|
+| Pages | 5/5 OK (new_pools 2 × 20, megafilter 2 × 20, trending 1 × 20) |
+| Records | 100 seen, 100 valid, 0 rejected, 0 unresolved |
+| Pools | 60 unique: 46 `candidate`, 13 `other_exclusion`, 1 `duplicate_pool` |
+| Tokens | 59 (46 `DISCOVERED`, 13 `EXCLUDED`) |
+| Quote class | 56 `SOL`, 1 `STABLE`, 3 `OTHER` |
+| DEX | pump-fun 34, pumpswap 18, raydium-launchlab 2, orca 2, meteora-damm-v2 2, raydium 1, meteora 1 |
+| API calls | 5, `http_status=200`, `attempt=1`, `cache_hit=0`, `credits_assumed=1` |
+| Repeat run | `outcome=ok`, 0 new pools/tokens, 5 cache hits, 0 network calls |
+
+That split matches Phase 1: `trending_pools` is momentum-ranked, so it contributes the 13
+established markets, while the creation-sorted feeds contribute the fresh launches.
+
+### M2 limitations (deliberate)
+
+* **No raw-JSON column.** The approved schema stores the fields resolution needs (address, dex,
+  base→launched mint, quote mint/symbol/class, `created_ts`, `reserve_in_usd`, `page_index`,
+  `first_seen_at`); the feed's quote prices, volume windows and `launchpad_details` have no
+  column and are not persisted. Adding one would change the approved schema, so it is reported
+  here instead of done.
+* **A major pair needs an anchor token.** `pool.mint` is `NOT NULL`, so a `SOL / USDC` pool is
+  attached to its base leg's token row as an `EXCLUDED` audit stub. That row's `launch_ts` is the
+  oldest pool Rigzy saw, **not** a launch claim, and `state='EXCLUDED'` keeps it out of every
+  scored surface.
+* **Discovery is not a launch claim.** `token.launch_ts` is the earliest pool *seen*; a token that
+  migrated venues can look younger than it is until M3 expands `tokens/{mint}/pools`.
+* **`pools` (volume-ranked) is not paged.** It is a list of established markets and the age rule
+  would discard most of it for a call better spent on creation-sorted feeds.
+* **Duplicate detection is per known pool.** Until M3 resolves the canonical pool, “earliest”
+  means earliest among pools Rigzy has stored.
+
 ## Invariants
 
 CHECK, PRIMARY KEY and FOREIGN KEY enforce what SQL can express. `backend/db/invariants.py`
@@ -291,5 +408,5 @@ states.
 
 ## Not in this milestone
 
-Discovery/resolution jobs (M2–M3), metric computation (M5), cohort snapshots (M6), API routes
-(M4/M7), frontend (M7), deployment and soak (M8).
+Token resolution and canonical-pool selection (M3), metric computation (M5), cohort snapshots
+(M6), API routes (M4/M7), frontend (M7), deployment and soak (M8).
