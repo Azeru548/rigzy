@@ -49,10 +49,14 @@ def _i2_value_only_when_computed(conn: sqlite3.Connection) -> list[InvariantViol
 
 
 def _i4_single_canonical_pool(conn: sqlite3.Connection) -> list[InvariantViolation]:
-    """At most one canonical pool per mint, and it is the earliest created.
+    """At most one canonical pool per mint, and it is one of the earliest created.
 
-    Ties on ``created_ts`` are broken by the lexicographically smallest address, the
-    deterministic rule fixed in the spec (§4.1).
+    **Ties.** Spec §4.1 / Phase 1 §4.4 order a ``created_ts`` tie by higher 24h volume and then
+    by address. ``pool`` has no volume column (the schema deliberately stores no feed volume), so
+    a data check cannot verify the volume step: any pool sharing the earliest timestamp is
+    accepted here, and the address step is the resolver's deterministic fallback when no volume is
+    known. This is the documented, non-blocking gap between data-model §6 (which describes the
+    tie as address-only) and the verified Phase 1 rule; see README, M3.
     """
     violations: list[InvariantViolation] = []
     duplicates = conn.execute(
@@ -65,27 +69,21 @@ def _i4_single_canonical_pool(conn: sqlite3.Connection) -> list[InvariantViolati
 
     rows = conn.execute(
         """
-        SELECT c.mint AS mint, c.address AS chosen, e.address AS earliest
+        SELECT c.mint AS mint, c.address AS chosen, c.created_ts AS chosen_ts,
+               m.created_ts AS earliest_ts
         FROM pool c
-        JOIN (
-            SELECT p.mint AS mint, p.address AS address
-            FROM pool p
-            JOIN (
-                SELECT mint, MIN(created_ts) AS created_ts FROM pool GROUP BY mint
-            ) m ON m.mint = p.mint AND m.created_ts = p.created_ts
-            WHERE p.address = (
-                SELECT MIN(p2.address) FROM pool p2
-                WHERE p2.mint = p.mint AND p2.created_ts = p.created_ts
-            )
-        ) e ON e.mint = c.mint
-        WHERE c.relation = 'canonical' AND c.address <> e.address
+        JOIN (SELECT mint, MIN(created_ts) AS created_ts FROM pool GROUP BY mint) m
+          ON m.mint = c.mint
+        WHERE c.relation = 'canonical' AND c.created_ts <> m.created_ts
         """
     ).fetchall()
     for row in rows:
         violations.append(
             InvariantViolation(
                 "I4",
-                f"mint {row['mint']} canonical pool {row['chosen']} is not the earliest pool {row['earliest']}",
+                f"mint {row['mint']} canonical pool {row['chosen']} "
+                f"(created_ts {row['chosen_ts']}) is not the earliest pool "
+                f"(created_ts {row['earliest_ts']})",
             )
         )
     return violations

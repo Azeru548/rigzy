@@ -90,6 +90,9 @@ class PoolRecord:
     reserve_usd: float | None
     source: str
     page_index: int
+    #: ``volume_usd.h24`` as returned by the feed. Used only to break a canonical-pool tie
+    #: (Phase 1 §4.4); the schema has no volume column, so it is never persisted.
+    volume_h24: float | None = None
 
 
 @dataclass(frozen=True)
@@ -310,6 +313,11 @@ def parse_item(
         reserve_usd=_float_or_none(attributes.get("reserve_in_usd")),
         source=source,
         page_index=page_index,
+        volume_h24=_float_or_none(
+            attributes.get("volume_usd", {}).get("h24")
+            if isinstance(attributes.get("volume_usd"), dict)
+            else None
+        ),
     )
 
 

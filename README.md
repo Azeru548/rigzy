@@ -1,8 +1,8 @@
 # Rigzy
 
 Solana token-launch intelligence. This repository contains the Phase 0/1/2 research
-deliverables, the **M0 database foundation**, the **M1 CoinGecko client** and the **M2 discovery
-job**. Token resolution, metrics, the read API and the UI are not implemented yet.
+deliverables, the **M0 database foundation**, the **M1 CoinGecko client**, the **M2 discovery
+job** and the **M3 resolution job**. Metrics, the read API and the UI are not implemented yet.
 
 ## Status
 
@@ -13,8 +13,9 @@ job**. Token resolution, metrics, the read API and the UI are not implemented ye
 | Phase 2 | MVP spec, data model, architecture | complete (`research/PHASE_2_*.md`) |
 | M0 | SQLite schema + migration foundation | complete |
 | M1 | CoinGecko client: throttle, retries, ledger, cache | complete |
-| **M2** | **`discover` job: new_pools/megafilter/trending, pool upsert, age + major-pair classification** | **complete** |
-| M3–M8 | resolution, metrics, cohorts, API, UI, deploy | not started |
+| M2 | `discover` job: new_pools/megafilter/trending, pool upsert, age + major-pair classification | complete |
+| **M3** | **`resolve` job: `tokens/{mint}/pools` expansion, canonical launch pool, sibling/expansion relations** | **complete** |
+| M4–M8 | metrics, cohorts, API, UI, deploy | not started |
 
 M2 stores raw pool records and the launched mint's first-seen creation time; it does not decide
 the canonical pool (`relation` stays `unknown` until M3), fetch candles or expose a route.
@@ -38,6 +39,9 @@ backend/
   jobs/
     pool_records.py      M2 feed parsing, validation, majors, structural classification
     discover.py          M2 discovery job + CLI (pagination, upserts, run record, report)
+    canonical.py         M3 canonical-pool rule (pure: earliest, volume tie, address tie)
+    resolve.py           M3 resolution job + CLI (expansion, relations, reconciliation)
+    runlog.py            shared transactions, run-id claiming, flags, ledger totals
   tests/                 pytest suite (schema, migrations, client, cache, budget, discovery)
 samples/                 sanitized run reports kept as evidence
 scripts/                 Phase 0/1/2 research harnesses
@@ -373,6 +377,118 @@ established markets, while the creation-sorted feeds contribute the fresh launch
 * **Duplicate detection is per known pool.** Until M3 resolves the canonical pool, “earliest”
   means earliest among pools Rigzy has stored.
 
+## Resolution job (M3)
+
+`backend/jobs/resolve.py` expands every discovered mint through the verified `token_pools`
+endpoint, applies the Phase 1 §4.4 canonical rule and writes the result back. It writes no candles
+and no metrics; observation is M5.
+
+```bash
+set -a; . ./.env; set +a                                   # COINGECKO_API_KEY
+./.venv/Scripts/python -m backend.jobs.resolve             # every mint with unresolved pools
+./.venv/Scripts/python -m backend.jobs.resolve --mint <MINT> --mint <MINT>
+./.venv/Scripts/python -m backend.jobs.resolve --dry-run --report var/m3.json
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--db` | `DB_PATH` or `var/rigzy.db` | target database (migrated on start) |
+| `--mint` | all | resolve only this mint (repeatable) |
+| `--max-pages` | `4` | pages of `tokens/{mint}/pools` (20/page) — 4 is the observed 80-pool floor |
+| `--dry-run` | off | fetch and plan without writing any row |
+| `--report` | none | write the sanitized JSON run report (`samples/m3-resolution-sample.json`) |
+
+Exit codes: **0** every mint resolved with complete history, **3** partial (a mint failed, or its
+pool list hit the page cap so the count is a floor), **1** failed (no mint resolved, auth error or
+configuration error).
+
+### The canonical rule (Phase 1 §4.4)
+
+```
+pools(mint)       = tokens/{mint}/pools pages 1..N  ∪  every pool already stored for the mint
+launch_pool(mint) = argmin created_ts
+                    tie-break 1: highest volume_usd.h24
+                    tie-break 2: lexicographically smallest pool address
+launch_ts(mint)   = created_ts(launch_pool)
+sibling           = created <= launch_ts + 24h      (same launch event)
+expansion         = created > launch_ts + 24h
+```
+
+The union matters: a pool discovery found earlier can be the real launch pool even when the
+endpoint does not return it, and that is exactly how the "earlier pool found after ingestion" case
+is corrected. The first pool in a response is never trusted — the list is unordered as far as the
+selection is concerned.
+
+Per-mint outcomes, all explicit and counted: `resolved`, `resolved_incomplete` (page cap or a
+rejected pool in the list), `no_pools`, `no_eligible_pools` (nothing orderable), `api_failure`,
+`budget_exhausted`, `not_observed` (explicit mint absent from the database), `write_failed`
+(transaction rolled back).
+
+### Identity confidence (spec §4.2)
+
+| Level | Condition |
+|---|---|
+| `HIGH` | complete pagination, no rejected pool |
+| `MEDIUM` | the page cap was reached and the chosen pool was on page 1 |
+| `LOW` | a rejected/unusable pool in the list, the chosen pool is past page 1 at the cap, or resolution did not succeed |
+
+Confidence only ever rises: a transient API failure cannot undo a `HIGH` from an earlier run.
+
+### Database reconciliation
+
+* One transaction **per mint** covering pool rows, token fields and flags. A failure writes nothing
+  for that mint, so `token.canonical_pool` never points at a half-resolved set.
+* `pool.relation` becomes `canonical` / `sibling` / `expansion`; `relation_reason` records
+  `earliest_created`, `delta<=24h`, `delta>24h`, or `earliest_created;volume_tie` when the winner
+  shared its timestamp with another pool.
+* Stored pools the endpoint does not return are still re-related, so no row is left at `unknown`
+  (which is what the work list looks for).
+* `token.launch_ts` only moves earlier (`MIN`), `launch_day` follows it, `state` goes
+  `DISCOVERED -> RESOLVED` and never back, `identity_confidence` only improves.
+* A pool discovery marked `excluded` is never a candidate and its relation is never rewritten; a
+  pool already attached to another mint is left alone and reported as a conflict.
+* `pool_list_truncated` is flagged when the page cap is hit, so a floor is visible in the data.
+* A finished `ingest_run` id is never reused (a second run in the same 30-minute window gets
+  `-2`, `-3`, ...); a crashed run (`outcome='running'`) is re-entered instead of double-counted.
+
+### Live run (2026-12-08 14:00 UTC)
+
+Run against the M2 live database (the 46 launch tokens from `samples/m2-discovery-sample.json`;
+the 13 excluded anchors are skipped by design). Full report: `samples/m3-resolution-sample.json`.
+
+| Metric | Value |
+|---|---|
+| Mints | 46 considered, **46 resolved**, 2 with incomplete history, 0 failed |
+| Pools fetched | 273 (226 new, 47 updated), 0 rejected |
+| Relations | 46 `canonical`, 216 `sibling`, 11 `expansion` |
+| `launch_ts` corrected | 4 tokens where discovery's earliest pool was not the real launch pool (8.7%) |
+| Confidence | 44 `HIGH`, 2 `MEDIUM`, 0 `LOW` |
+| Canonical coverage | **46/46** resolved tokens have a canonical pool; 0 dangling or non-canonical pointers |
+| API calls | 54 on the first run (5 discovery + 49 expansion pages); a repeat run made **0 calls** (54 cache hits) and changed nothing |
+| Incomplete history | 2 mints stopped at 4 pages = 80 pools (the observed Phase 1 floor); they stay `MEDIUM` and are flagged `pool_list_truncated` |
+
+The 4 corrected launch timestamps are the point of the milestone: discovery alone understated the
+launch age for 4 of 46 tokens, and the expansion call fixed them (Phase 1 measured 3/12).
+
+### M3 limitations (deliberate)
+
+* **The volume tie-break is applied but not stored.** `pool` has no volume column, so a timestamp
+  tie is decided from the fetched payload at resolution time and only recorded as
+  `relation_reason='earliest_created;volume_tie'`. Re-deriving it later would need the feed again.
+* **I4 is looser than data-model §6.** The invariant now proves "canonical is one of the earliest
+  pools" instead of requiring the smallest address among a timestamp tie, because the verified rule
+  breaks that tie by volume first and volume is not in the schema. This is a documented,
+  non-blocking gap between the two Phase 2 documents, not a schema change.
+* **The 80-pool floor is a floor.** A token with more than 80 pools is not fully enumerated; the
+  count is recorded and the confidence capped rather than pretending the list is complete.
+* **`launch_ts` is the exact `pool_created_at`, not hour-floored.** The data-model §4.2 column
+  comment says `hour_floor(...)` while spec §4.1 and Phase 1 use the exact timestamp; the exact
+  value is stored and M5 floors to the bucket when it computes a candle index, so no metric value
+  depends on the difference.
+* **A pool may exist that neither discovery nor the first four pages returned.** Nothing can be
+  done about that beyond the truncation flag; the next run re-checks the mint because the work list
+  is "pools still at `relation='unknown'`".
+
 ## Invariants
 
 CHECK, PRIMARY KEY and FOREIGN KEY enforce what SQL can express. `backend/db/invariants.py`
@@ -408,5 +524,5 @@ states.
 
 ## Not in this milestone
 
-Token resolution and canonical-pool selection (M3), metric computation (M5), cohort snapshots
-(M6), API routes (M4/M7), frontend (M7), deployment and soak (M8).
+Metric computation (M5), cohort snapshots (M6), API routes (M4/M7), frontend (M7), deployment
+and soak (M8).

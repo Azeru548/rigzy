@@ -119,14 +119,32 @@ def test_canonical_pool_must_be_the_earliest_created(db: sqlite3.Connection) -> 
     assert any(v.code == "I4" and "earliest" in v.detail for v in violations)
 
 
-def test_ties_on_creation_time_are_broken_by_address(db: sqlite3.Connection) -> None:
-    """Deterministic rule: same created_ts -> lexicographically smallest address wins."""
+def test_ties_on_creation_time_accept_either_tied_pool(db: sqlite3.Connection) -> None:
+    """A created_ts tie is decided by 24h volume, which the schema does not store.
+
+    So the invariant can only prove "one of the earliest pools is canonical"; both orders below
+    must be consistent, and a canonical pool with a *later* timestamp must not be.
+    """
     add_token(db)
-    winner, loser = sorted([POOL, POOL_B])
-    add_pool(db, winner, created_ts=LAUNCH_HOUR, relation="canonical")
-    add_pool(db, loser, created_ts=LAUNCH_HOUR, relation="sibling")
-    db.execute("UPDATE token SET canonical_pool = ? WHERE mint = ?", (winner, MINT))
+    first, second = sorted([POOL, POOL_B])
+    add_pool(db, first, created_ts=LAUNCH_HOUR, relation="canonical")
+    add_pool(db, second, created_ts=LAUNCH_HOUR, relation="sibling")
+    db.execute("UPDATE token SET canonical_pool = ? WHERE mint = ?", (first, MINT))
     assert check_invariants(db) == []
+
+    # The volume tie-break may legitimately pick the larger address.
+    db.execute("UPDATE pool SET relation = 'sibling' WHERE address = ?", (first,))
+    db.execute("UPDATE pool SET relation = 'canonical' WHERE address = ?", (second,))
+    db.execute("UPDATE token SET canonical_pool = ? WHERE mint = ?", (second, MINT))
+    assert check_invariants(db) == []
+
+
+def test_canonical_pool_with_a_later_timestamp_is_a_violation(db: sqlite3.Connection) -> None:
+    add_token(db)
+    add_pool(db, POOL, created_ts=LAUNCH_HOUR, relation="sibling")
+    add_pool(db, POOL_B, created_ts=LAUNCH_HOUR + HOUR, relation="canonical")
+    db.execute("UPDATE token SET canonical_pool = ? WHERE mint = ?", (POOL_B, MINT))
+    assert "I4" in _codes(db)
 
 
 def test_canonical_pool_must_exist(db: sqlite3.Connection) -> None:

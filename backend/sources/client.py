@@ -296,6 +296,20 @@ class CoinGeckoClient:
         )
 
     # -- lifecycle ---------------------------------------------------------
+    @property
+    def run_id(self) -> str | None:
+        """The ``ingest_run`` id future ledger rows are attributed to."""
+        return self._run_id
+
+    def set_run_id(self, run_id: str | None) -> None:
+        """Adopt a run id chosen after construction.
+
+        A job claims its run id against the database (a finished id is never reused), which can
+        only happen once the job has a connection — but every ledger row must carry it, so the
+        client accepts the final value before the first request.
+        """
+        self._run_id = run_id
+
     def close(self) -> None:
         self._http.close()
 

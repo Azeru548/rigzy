@@ -752,14 +752,31 @@ def test_run_id_is_deterministic_per_window():
     assert first.startswith("discover-")
 
 
-def test_reentering_same_window_reuses_the_run_row(db):
+def test_a_finished_run_id_is_never_reclaimed(db):
     pages = {("new_pools", 1): feed([pool_item(addr("re-1"), base_mint=addr("rem-1"))])}
 
-    discover(db, pages, run_id="discover-same")
-    discover(db, pages, run_id="discover-same")
+    first = discover(db, pages, run_id="discover-same")
+    second = discover(db, pages, run_id="discover-same")
 
-    assert len(rows(db, "SELECT run_id FROM ingest_run")) == 1
+    assert first.run_id == "discover-same"
+    assert second.run_id == "discover-same-2"
+    assert len(rows(db, "SELECT run_id FROM ingest_run")) == 2
     assert len(rows(db, "SELECT address FROM pool")) == 1
+
+
+def test_a_crashed_run_is_reentered(db):
+    pages = {("new_pools", 1): feed([pool_item(addr("crash-1"), base_mint=addr("crash-m1"))])}
+    db.execute(
+        "INSERT INTO ingest_run (run_id, job, started_at, outcome) VALUES"
+        " ('discover-crashed', 'discover', ?, 'running')",
+        (NOW - 60,),
+    )
+
+    result = discover(db, pages, run_id="discover-crashed")
+
+    assert result.run_id == "discover-crashed"
+    assert len(rows(db, "SELECT run_id FROM ingest_run")) == 1
+    assert rows(db, "SELECT outcome FROM ingest_run")[0]["outcome"] == "ok"
 
 
 def test_counters_record_accounting_and_no_secret(db):

@@ -45,6 +45,7 @@ from typing import Callable, Iterator
 
 from backend.config import DEFAULT_DAY_CAP, DEFAULT_HOUR_CAP, db_path
 from backend.db.migrate import init_db
+from backend.jobs.runlog import claim_run_id
 from backend.jobs.pool_records import (
     PAGE_SIZE,
     Classification,
@@ -535,7 +536,9 @@ def run_discovery(
     """
     options = options or DiscoveryOptions()
     started = int(now if now is not None else time.time())
-    run_id = run_id or make_run_id(started, options)
+    run_id = claim_run_id(conn, run_id or make_run_id(started, options))
+    if getattr(api.client, "run_id", run_id) != run_id:
+        api.client.set_run_id(run_id)
 
     counters: dict = {
         "sources": {},
