@@ -1,0 +1,101 @@
+{
+  "job": "observe",
+  "run_id": "observe-20261209T1930Z-5a9ace92",
+  "outcome": "ok",
+  "dry_run": false,
+  "started_at": "2026-12-09T19:50:07Z",
+  "finished_at": "2026-12-09T19:50:07Z",
+  "budget": {
+    "hour_cap": 1200,
+    "day_cap": 12000
+  },
+  "counters": {
+    "tokens_considered": 3,
+    "tokens_observed": 3,
+    "tokens_partial": 0,
+    "tokens_failed": 0,
+    "tokens_not_observed": 0,
+    "tokens_not_eligible": 0,
+    "series_requested": 9,
+    "series_ok": 9,
+    "series_failed": 0,
+    "series_errors": [],
+    "candles_inserted": 296,
+    "candles_updated": 0,
+    "candles_immutable": 0,
+    "metrics_written": 18,
+    "metrics_computed": 5,
+    "statuses": {
+      "price_change:1h": {
+        "COMPUTED": 2,
+        "GAP": 1
+      },
+      "price_change:6h": {
+        "GAP": 2,
+        "COMPUTED": 1
+      },
+      "price_change:24h": {
+        "GAP": 2,
+        "COMPUTED": 1
+      },
+      "price_change:7d": {
+        "NOT_YET_ELAPSED": 3
+      },
+      "volume_decay": {
+        "NOT_YET_ELAPSED": 3
+      },
+      "inactivity_24h": {
+        "GAP": 2,
+        "COMPUTED": 1
+      }
+    },
+    "mismatch_tokens": 2,
+    "confidence_reduced": 2,
+    "api_calls": 9,
+    "cache_hits": 0,
+    "budget_exhausted": false,
+    "dry_run": false
+  },
+  "error": null,
+  "tokens": [
+    {
+      "mint": "2V1VcRwbu9qpdfApnZ8iMwX8dTjZJK8eRy55jR5Upump",
+      "status": "observed",
+      "detail": null,
+      "metrics": {
+        "price_change:1h": "COMPUTED",
+        "price_change:6h": "GAP",
+        "price_change:24h": "GAP",
+        "price_change:7d": "NOT_YET_ELAPSED",
+        "volume_decay": "NOT_YET_ELAPSED",
+        "inactivity_24h": "GAP"
+      }
+    },
+    {
+      "mint": "6XEE4YaxNArfMdh9KMqen9UgpwuMSCydY2mB5o31pump",
+      "status": "observed",
+      "detail": null,
+      "metrics": {
+        "price_change:1h": "GAP",
+        "price_change:6h": "GAP",
+        "price_change:24h": "GAP",
+        "price_change:7d": "NOT_YET_ELAPSED",
+        "volume_decay": "NOT_YET_ELAPSED",
+        "inactivity_24h": "GAP"
+      }
+    },
+    {
+      "mint": "HaPNBJRytrx27CxZAppiFPbP5JAHzSXHAXfiHKhhpump",
+      "status": "observed",
+      "detail": null,
+      "metrics": {
+        "price_change:1h": "COMPUTED",
+        "price_change:6h": "COMPUTED",
+        "price_change:24h": "COMPUTED",
+        "price_change:7d": "NOT_YET_ELAPSED",
+        "volume_decay": "NOT_YET_ELAPSED",
+        "inactivity_24h": "COMPUTED"
+      }
+    }
+  ]
+}

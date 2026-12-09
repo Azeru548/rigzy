@@ -2,7 +2,8 @@
 
 Solana token-launch intelligence. This repository contains the Phase 0/1/2 research
 deliverables, the **M0 database foundation**, the **M1 CoinGecko client**, the **M2 discovery
-job** and the **M3 resolution job**. Metrics, the read API and the UI are not implemented yet.
+job**, the **M3 resolution job** and the **M5 observation job with its metric engine**. Cohorts,
+the read API and the UI are not implemented yet.
 
 ## Status
 
@@ -14,8 +15,9 @@ job** and the **M3 resolution job**. Metrics, the read API and the UI are not im
 | M0 | SQLite schema + migration foundation | complete |
 | M1 | CoinGecko client: throttle, retries, ledger, cache | complete |
 | M2 | `discover` job: new_pools/megafilter/trending, pool upsert, age + major-pair classification | complete |
-| **M3** | **`resolve` job: `tokens/{mint}/pools` expansion, canonical launch pool, sibling/expansion relations** | **complete** |
-| M4–M8 | metrics, cohorts, API, UI, deploy | not started |
+| M3 | `resolve` job: `tokens/{mint}/pools` expansion, canonical launch pool, sibling/expansion relations | complete |
+| **M5** | **`observe` job + metric engine: candle acquisition, price change, volume decay, inactivity** | **complete** |
+| M4, M6–M8 | read API, cohorts, UI, deploy | not started |
 
 M2 stores raw pool records and the launched mint's first-seen creation time; it does not decide
 the canonical pool (`relation` stays `unknown` until M3), fetch candles or expose a route.
@@ -41,8 +43,12 @@ backend/
     discover.py          M2 discovery job + CLI (pagination, upserts, run record, report)
     canonical.py         M3 canonical-pool rule (pure: earliest, volume tie, address tie)
     resolve.py           M3 resolution job + CLI (expansion, relations, reconciliation)
+    observe.py           M5 observation job + CLI (three series per token, metrics, flags)
     runlog.py            shared transactions, run-id claiming, flags, ledger totals
-  tests/                 pytest suite (schema, migrations, client, cache, budget, discovery)
+  engine/
+    metrics.py           M5 metric engine (pure functions: §7.2, §7.3, §7.4, §7.6)
+  tests/                 pytest suite (schema, migrations, client, cache, budget,
+                         discovery, resolution, metrics, observation)
 samples/                 sanitized run reports kept as evidence
 scripts/                 Phase 0/1/2 research harnesses
 pytest.ini
@@ -489,6 +495,122 @@ launch age for 4 of 46 tokens, and the expansion call fixed them (Phase 1 measur
   done about that beyond the truncation flag; the next run re-checks the mint because the work list
   is "pools still at `relation='unknown'`".
 
+## Observation job (M5)
+
+`backend/jobs/observe.py` acquires three candle series per token through the verified client and
+`backend/engine/metrics.py` turns them into the §7 metric contracts. The engine is pure — candles
+and an instant in, a status and a value out — so every rule is tested without a database or a
+network.
+
+```bash
+set -a; . ./.env; set +a                              # COINGECKO_API_KEY
+./.venv/Scripts/python -m backend.jobs.observe        # every due eligible token
+./.venv/Scripts/python -m backend.jobs.observe --mint <MINT> --mint <MINT>
+./.venv/Scripts/python -m backend.jobs.observe --limit 5 --dry-run --report var/m5.json
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--db` | `DB_PATH` or `var/rigzy.db` | target database (migrated on start) |
+| `--mint` | all | observe only this mint (repeatable); bypasses the refresh throttle |
+| `--limit` | `0` (no bound) | observe at most N tokens |
+| `--max-age-days` | `8` | oldest launch that is observed automatically |
+| `--refresh-seconds` | `3300` | skip a token seen more recently than this |
+| `--dry-run` | off | fetch and compute without writing candles, metrics or flags |
+| `--report` | none | write the sanitized JSON run report (`samples/m5-observation-sample.json`) |
+
+Exit codes: **0** every token observed and every series fetched, **3** partial (a token or a
+series failed, the budget stopped the run, or a named mint is not in the database), **1** failed
+(nothing observed, auth error or configuration error).
+
+### What a run does
+
+| Series | Scope | Feeds |
+|---|---|---|
+| `token_ohlcv` `hour` | token | price change 1h / 6h / 24h / 7d (§7.2) |
+| `pool_ohlcv` `hour` | canonical pool | inactivity (§7.4), token-vs-pool agreement (§7.6) |
+| `pool_ohlcv` `day` | canonical pool | volume decay (§7.3) |
+
+* **Bounded, never future-dated.** Every window is `min(launch + window, now)`; the hourly window
+  is 8 days, the daily window 9. A future `before_timestamp` makes the source return a
+  recency-biased slice.
+* **Closed buckets are immutable.** A candle whose bucket has ended is written once and never
+  rewritten; only the open bucket is refreshed. A rerun therefore changes no history.
+* **Time is never merged.** `candle.bucket_ts` is the source clock, `retrieved_at` is when that
+  body was fetched (a cache hit keeps the original time), `computed_at` is when the metric was
+  calculated.
+* **One transaction per mint.** Candles, metric rows, components, flags and the token counters
+  either all land or none does.
+* **Canonical pool only.** Pool series come from `token.canonical_pool`, never from an aggregate,
+  and `pool.reserve_usd_current` is never read.
+
+### The metric contracts
+
+**Price change (1h, 6h, 24h, 7d).** Entry is the open of the first hourly candle at or after the
+launch-hour bucket; the target is the close of the candle covering `launch_ts + horizon`. A
+horizon is `NOT_YET_ELAPSED` until its bucket has closed (`now < launch + horizon + 1h`), so no 7d
+value can exist early. An entry at or below `1e-8` is `UNDEFINED_BASIS`.
+
+**Volume decay.** `day+7 / day+1` from daily pool volume, with the partial day 0 recorded as the
+`v0_partial` component and kept out of the ratio. Needs `now >= launch + 8d`; a missing day+1 or
+day+7 bucket is `GAP`; a measured day+1 volume of zero is `NOT_COMPUTABLE_NO_DAY1_VOLUME`.
+
+**Observed inactivity.** Zero-volume share of the pool hourly buckets in
+`[hour_floor(launch), min(launch + 24h, now))` — the divisor is the bucket count in the window,
+as §7.4 defines it. Fewer than 12 expected buckets is `INSUFFICIENT_WINDOW`; under 90% coverage
+is `GAP`.
+
+**Series agreement.** Token and pool hourly closes are compared over overlapping closed buckets.
+Above 1% the price metrics switch to the pool series, the `series_mismatch` flag is set and
+identity confidence drops one level.
+
+Statuses are exactly the seven of §7: `COMPUTED`, `NOT_YET_ELAPSED`, `INSUFFICIENT_WINDOW`,
+`GAP`, `UNAVAILABLE`, `UNDEFINED_BASIS`, `NOT_COMPUTABLE_NO_DAY1_VOLUME`. A failed request is
+`UNAVAILABLE`, an absent candle is `GAP`, and a genuine zero-volume candle is data. A `COMPUTED`
+row is never replaced by `UNAVAILABLE`.
+
+### Live run (2026-12-09 19:30 UTC)
+
+Bounded run against the M3 live database, three explicit mints (Blip, QBTC, LAURA). Full report:
+`samples/m5-observation-sample.json`.
+
+| Metric | Value |
+|---|---|
+| Tokens | 3 considered, **3 observed**, 0 partial, 0 failed |
+| Series | 9 requested, **9 ok**, 0 failed |
+| Candles | 296 new, 0 updated, 0 already closed |
+| Metric rows | 18 written, **5 `COMPUTED`**, 13 explicit statuses |
+| Price 1h / 6h / 24h | `COMPUTED` 2 / 1 / 1; the rest `GAP` (the source has no bucket for the target hour) |
+| Price 7d, volume decay | `NOT_YET_ELAPSED` 3 and 3 — every token is younger than 8 days |
+| Inactivity | `COMPUTED` 1, `GAP` 2 (under 90% bucket coverage) |
+| Series agreement | 2 tokens above 1%: price metrics use pool prices, confidence `HIGH -> MEDIUM`, flagged |
+| API calls | 9 (0 cache hits, 0 retries), budget `ok` |
+
+The gaps are the point: a missing bucket is reported as `GAP`, never as a zero price or zero
+volume. An earlier two-token run on the 31-hour-old launches produced the same shape (45 candles,
+2 `COMPUTED` of 12 rows).
+
+### Test coverage
+
+* `backend/tests/test_metrics.py` — 39 engine tests plus the Phase 1 replay: 60 recorded rows
+  re-derived through the engine (19/19/17/3 price statuses and values, 3 decay values, 19
+  inactivity values), asserted status by status and value within `1e-4` of the recorded percent.
+* `backend/tests/test_observe.py` — 25 job tests: happy path, idempotent rerun, cache reuse,
+  closed-bucket immutability, failed/empty/malformed series, budget exhaustion, dry run, series
+  mismatch and the confidence drop, partial entry bucket, eligibility, bounds, the three clocks,
+  the 7d gate and the AC14 check that `reserve_usd_current` is never read.
+
+### M5 limitations (deliberate)
+
+* **The 7d metric cannot exist before day 8.** This is a clock rule, not a defect; `NOT_YET_ELAPSED`
+  is the honest answer.
+* **A GAP stays a GAP.** The job writes the status and moves on. A later run only fills the bucket if
+  the source starts returning it; nothing is back-filled from a neighbouring candle.
+* **Two tokens switched to pool prices in the live run.** That is §7.6 working, but it also means
+  their price rows are pool-scoped and their confidence is one level lower.
+* **Hourly history is fetched in one request** (`limit=1000`), which covers the 8-day window with
+  room to spare; a token with more than 1000 hourly buckets inside its window is out of scope.
+
 ## Invariants
 
 CHECK, PRIMARY KEY and FOREIGN KEY enforce what SQL can express. `backend/db/invariants.py`
@@ -498,9 +620,10 @@ the earliest by `created_ts`, ties by address), I5 (canonical pool exists, belon
 token, is marked canonical, and is referenced), I7 (candle subject matches its scope), I8
 (quartiles only when computed), I9 (computed inactivity keeps observed/expected counts).
 
-I3 (closed buckets are immutable) and I6 (no code reads `pool.reserve_usd_current` outside
-display) belong to the writer and the serializer, so they land with M5/M7 as the data model
-states.
+I3 (closed buckets are immutable) is enforced by the M5 writer, which never rewrites a closed
+row, and asserted by `backend/tests/test_observe.py`. I6 (no code reads
+`pool.reserve_usd_current` outside display) is checked there too, by parsing the observation
+module's code rather than its prose.
 
 ## Notes on the model
 
@@ -524,5 +647,4 @@ states.
 
 ## Not in this milestone
 
-Metric computation (M5), cohort snapshots (M6), API routes (M4/M7), frontend (M7), deployment
-and soak (M8).
+Cohort snapshots (M6), API routes (M4/M7), frontend (M7), deployment and soak (M8).
