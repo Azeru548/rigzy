@@ -1,0 +1,1245 @@
+{
+  "job": "cohort_snapshot",
+  "run_id": "cohort_snapshot-20261210T1100Z-385d8d89",
+  "outcome": "ok",
+  "dry_run": false,
+  "as_of": "2026-12-10T11:57:41Z",
+  "snapshot_at": "2026-12-10T11:00:00Z",
+  "started_at": "2026-12-10T11:57:41Z",
+  "finished_at": "2026-12-10T11:57:41Z",
+  "counters": {
+    "tokens_considered": 33,
+    "tokens_processed": 33,
+    "tokens_skipped": 0,
+    "tokens_failed": 0,
+    "snapshots_written": 55,
+    "snapshots_computed": 33,
+    "snapshots_insufficient": 22,
+    "snapshots_accumulating": 0,
+    "cells_written": 6,
+    "cells_computed": 4,
+    "horizons_evaluated": 132,
+    "metric_rows_missing": 0,
+    "cohort_sizes": {
+      "24": 25,
+      "10": 22,
+      "27": 3,
+      "28": 1,
+      "32": 4
+    },
+    "levels": {
+      "EXACT": 25,
+      "MONTH": 22,
+      "DROP_DEX": 3,
+      "DROP_QUOTE": 1,
+      "WEEK": 4
+    },
+    "statuses": {
+      "1h": {
+        "COMPUTED": 33
+      },
+      "6h": {
+        "INSUFFICIENT_SAMPLE": 11
+      },
+      "24h": {
+        "INSUFFICIENT_SAMPLE": 11
+      }
+    },
+    "subject_statuses": {
+      "1h": {
+        "COMPUTED": 33
+      },
+      "6h": {
+        "COMPUTED": 11,
+        "GAP": 22
+      },
+      "24h": {
+        "COMPUTED": 11,
+        "GAP": 22
+      },
+      "7d": {
+        "NOT_YET_ELAPSED": 33
+      }
+    },
+    "failures": [],
+    "dry_run": false
+  },
+  "error": null,
+  "tokens": [
+    {
+      "mint": "Dj4QgKYwYpDcV38NPeHj8xp9LjvzEJrFWiwXfNvTpZNj",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.5833333333333334
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "6h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "24h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "BngwreqNN3w86jnvBBXL3upFUQsgZmgFY67s1ko9nU8k",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "DROP_DEX",
+          "cell_key": "1h|2026-12-08|*|SOL",
+          "n_peers": 36,
+          "n_computed": 27,
+          "percentile": 0.8148148148148148
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "27DoygLv113X5ZGC9dULU3cq73Ay6h5PJLceW1cUpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.4583333333333333
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "CE5dG9iD6hvegw197UdLd2ZUcKzEur3Ytkdj9tLtpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.9583333333333334
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "JDtEJXBrPiEy9S8hRKoBhcPccMBENdk59QMst5LHpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.375
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "6h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "24h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "jgoE4imyr6TtxfPT63aA9AsU6gGs76CByqzVJHypump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "DROP_DEX",
+          "cell_key": "1h|2026-12-08|*|SOL",
+          "n_peers": 36,
+          "n_computed": 27,
+          "percentile": 0.7777777777777778
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "6h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "24h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "8g3fCmnmqJVsEFa6QBZQiqL8mcbaDbgri8Prrd4cpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.125
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "3YUV3mFyuCFtNaU7BbpAUmtbbVH81ZAvgqSGsruHpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.9166666666666666
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "AR6GpboHCdExs6wSxMQ9V3qaQWno1vZ2Us65aq6Ypump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.16666666666666666
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "28c9F95bf9FMFeroSPsD7LEfQR3jMUoUZ8Y4dFecpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.6666666666666666
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "82q44inKcKz5ZGzVkWqAdsJqJkrh3oohzmfC6g4tpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.7916666666666666
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "48gFtnHMv5vksAS3ZwsMdpinLhKEYqd2n29F13ihpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 1.0
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "2LHeT1kDARsAoihwAZK9sXft85txKBa9cLuBJ2JQpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.2916666666666667
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "6h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "24h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "BV9HqJsfcHpQYqqf7rAmMBfo7jkP25C7uAkEeSgFpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.0
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "9eCrrqetVZ4Q9xvQuffZNSutPgZmFkjue71vBkYipump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.08333333333333333
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "2YW31pVS2N85zAHKfedesYDn2nwZ3nxHrRXHyrJipump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.8333333333333334
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "CV5oMCHgg6BjvVs6ANtBGQJoLme6pU2u15xBWP1mpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "DROP_QUOTE",
+          "cell_key": "1h|2026-12-08|*|*",
+          "n_peers": 37,
+          "n_computed": 28,
+          "percentile": 0.6428571428571429
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "4ofSqarhLFMSL11hqJn2KZryfDtU1J8KP1vCA8yiUkHG",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.3333333333333333
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "7L2LWEAd3cCMX2gz7RxREySyzMzd12PsVpsLV3m2pump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.041666666666666664
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "RobeLZaybwDLfdzoF4AfhAmrrfmZmBF5oTGUU5UQGaV",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.5
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "63hDz8sJH8fDEiToL5Ff4iUNSQFSMTNmF4bXMExKpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.75
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "6W6bSLz62UaDx1iUn8sH8j1xzHEzRWnAq42xJPkRpump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.25
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "6h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "24h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "8sa93bcaa3XhxVry73AovpiWpSJS79Qz2sHoFnGQh9da",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "DROP_DEX",
+          "cell_key": "1h|2026-12-08|*|SOL",
+          "n_peers": 36,
+          "n_computed": 27,
+          "percentile": 0.07407407407407407
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "6h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "INSUFFICIENT_SAMPLE",
+          "level": "MONTH",
+          "cell_key": "24h|2026-12-01|*|*",
+          "n_peers": 42,
+          "n_computed": 10,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "81RDWpMS6MiFcHneD3pGPT4papiG76yUSjyCxsg4pump",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.625
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    },
+    {
+      "mint": "931184oQvxrM7DLUDiLt8iMfvY9N51vQZVTtUsYm2yeD",
+      "status": "snapshotted",
+      "detail": null,
+      "horizons": {
+        "1h": {
+          "horizon": "1h",
+          "subject_status": "COMPUTED",
+          "cohort_status": "COMPUTED",
+          "level": "EXACT",
+          "cell_key": "1h|2026-12-08|pump-fun|SOL",
+          "n_peers": 31,
+          "n_computed": 24,
+          "percentile": 0.7083333333333334
+        },
+        "6h": {
+          "horizon": "6h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "24h": {
+          "horizon": "24h",
+          "subject_status": "GAP",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        },
+        "7d": {
+          "horizon": "7d",
+          "subject_status": "NOT_YET_ELAPSED",
+          "cohort_status": null,
+          "level": null,
+          "cell_key": null,
+          "n_peers": null,
+          "n_computed": null,
+          "percentile": null
+        }
+      }
+    }
+  ]
+}

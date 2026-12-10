@@ -44,6 +44,11 @@ def load_migrations() -> tuple[Migration, ...]:
     """
     migrations = (
         Migration(1, "initial_schema", (SCHEMA_DIR / "schema.sql").read_text(encoding="utf-8")),
+        Migration(
+            2,
+            "cohort_snapshot",
+            (SCHEMA_DIR / "migration_0002_cohort_snapshot.sql").read_text(encoding="utf-8"),
+        ),
     )
     versions = [m.version for m in migrations]
     if versions != sorted(set(versions)):

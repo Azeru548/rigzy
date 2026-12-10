@@ -18,6 +18,7 @@ TABLES = {
     "metric_component",
     "token_flag",
     "cohort_cell",
+    "cohort_snapshot",
     "http_cache",
     "api_request",
 }
@@ -31,6 +32,7 @@ INDEXES = {
     "idx_candle_lookup",
     "idx_metric_status",
     "idx_cohort_lookup",
+    "idx_cohort_snapshot_lookup",
     "idx_cache_expiry",
     "idx_api_request_time",
     "idx_api_request_status",
@@ -114,9 +116,12 @@ def test_busy_timeout_is_set(db: sqlite3.Connection) -> None:
     assert db.execute("PRAGMA busy_timeout").fetchone()[0] == 5000
 
 
-def test_schema_version_is_one(db: sqlite3.Connection) -> None:
-    assert db.execute("SELECT max(version) FROM schema_migration").fetchone()[0] == 1
-    assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+def test_schema_version_matches_the_migration_ledger(db: sqlite3.Connection) -> None:
+    latest = db.execute("SELECT max(version) FROM schema_migration").fetchone()[0]
+    names = dict(db.execute("SELECT version, name FROM schema_migration").fetchall())
+    assert names == {1: "initial_schema", 2: "cohort_snapshot"}
+    assert latest == 2
+    assert db.execute("PRAGMA user_version").fetchone()[0] == latest
 
 
 def test_ledger_table_is_part_of_the_schema(db: sqlite3.Connection) -> None:

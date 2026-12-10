@@ -313,6 +313,66 @@ Only cells a target has actually needed are materialized — the ladder is evalu
 so the table grows with *demand*, not with the 6-dimension cross product. `p*` are `NULL` when
 `status <> 'COMPUTED'`, which is how AC9 is satisfied structurally rather than by a display rule.
 
+### 4.8b Cohort snapshots (migration 0002, M6)
+
+`cohort_cell` holds a distribution; it has no subject column and no percentile column, so it cannot
+record *"this token ranked at p = 0.83 in this cell at 19:00"*. M6 must persist that comparison to
+make a benchmark auditable after the fact, so migration 0002 adds one table. It does not alter
+`cohort_cell`, which keeps its approved shape and keeps caching the distribution.
+
+A snapshot **freezes** the benchmark it was ranked against (level, window, peer counts, quartiles).
+`cohort_cell` is upserted in place, so a row that only pointed at it would silently change meaning
+when new peers arrived. `snapshot_at` is the UTC hour of the run, so re-running the same clock
+rewrites the same rows (`PRIMARY KEY (mint, horizon, snapshot_at)`) instead of appending duplicates.
+
+```sql
+CREATE TABLE cohort_snapshot (
+  mint           TEXT NOT NULL REFERENCES token(mint) ON DELETE CASCADE,
+  horizon        TEXT NOT NULL CHECK (horizon IN ('1h','6h','24h','7d')),
+  snapshot_at    INTEGER NOT NULL,               -- UTC hour the snapshot describes
+  cell_key       TEXT NOT NULL,                  -- '<horizon>|<launch_day>|<dex>|<quote_class>'
+  level          TEXT NOT NULL CHECK (level IN ('EXACT','DROP_DEX','DROP_QUOTE','WEEK','MONTH')),
+  window_start   TEXT,
+  window_end     TEXT,
+  age_bucket     TEXT NOT NULL CHECK (age_bucket IN
+                   ('<1h','1-6h','6-24h','1-3d','3-7d','7-30d','>30d')),
+  n_peers        INTEGER NOT NULL CHECK (n_peers >= 0),      -- matched, subject excluded
+  n_computed     INTEGER NOT NULL CHECK (n_computed >= 0),   -- of those, in the distribution
+  peers_required INTEGER NOT NULL CHECK (peers_required > 0),
+  status         TEXT NOT NULL CHECK (status IN ('COMPUTED','INSUFFICIENT_SAMPLE','ACCUMULATING')),
+  value          REAL NOT NULL,                  -- the subject's own COMPUTED value
+  percentile     REAL CHECK (percentile IS NULL OR (percentile >= 0 AND percentile <= 1)),
+  rank_less      INTEGER CHECK (rank_less IS NULL OR rank_less >= 0),
+  rank_equal     INTEGER CHECK (rank_equal IS NULL OR rank_equal >= 0),
+  p25            REAL,
+  p50            REAL,
+  p75            REAL,
+  p90            REAL,
+  min_value      REAL,
+  max_value      REAL,
+  excluded_by_status TEXT CHECK (excluded_by_status IS NULL OR json_valid(excluded_by_status)),
+  run_id         TEXT NOT NULL REFERENCES ingest_run(run_id),
+  computed_at    INTEGER NOT NULL,
+  PRIMARY KEY (mint, horizon, snapshot_at),
+  CHECK (n_computed <= n_peers),
+  CHECK ((status = 'COMPUTED') = (percentile IS NOT NULL)),
+  CHECK ((status = 'COMPUTED') = (p50 IS NOT NULL)),
+  CHECK (status = 'COMPUTED' OR
+         (p25 IS NULL AND p75 IS NULL AND p90 IS NULL AND min_value IS NULL AND max_value IS NULL))
+) WITHOUT ROWID;
+
+CREATE INDEX idx_cohort_snapshot_lookup ON cohort_snapshot(horizon, snapshot_at);
+```
+
+`n_peers` counts launches that exist in the cell but are not the subject; `n_computed` counts those
+whose metric is `COMPUTED` and therefore form the distribution. The difference is exactly the
+`excluded_by_status` total, so a reader can reconcile every row without the source data.
+
+Two further notes. `age_bucket` is recorded for reporting; it is **not** an extra matching key —
+bucket edges would split a valid single-day cohort, and age equivalence already comes from the shared
+`launch_day` plus a metric measured at exactly `t0 + h`. `>30d` is the overflow label for subjects
+older than the six §6.1 buckets.
+
 ### 4.9 HTTP cache and API ledger
 
 ```sql

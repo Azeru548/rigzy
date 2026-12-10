@@ -35,7 +35,7 @@ def test_migrate_applies_every_known_migration(empty_db: sqlite3.Connection) -> 
 def test_second_run_applies_nothing(empty_db: sqlite3.Connection) -> None:
     migrate(empty_db)
     assert migrate(empty_db) == []
-    assert schema_version(empty_db) == 1
+    assert schema_version(empty_db) == max(m.version for m in load_migrations())
 
 
 def test_pending_is_empty_after_migrating(empty_db: sqlite3.Connection) -> None:
@@ -51,12 +51,12 @@ def test_ledger_records_name_and_timestamp(empty_db: sqlite3.Connection) -> None
     ).fetchone()
     assert (row["version"], row["name"]) == (1, "initial_schema")
     assert isinstance(row["applied_at"], int) and row["applied_at"] > 0
-    assert applied_versions(empty_db) == {1: "initial_schema"}
+    assert applied_versions(empty_db) == {1: "initial_schema", 2: "cohort_snapshot"}
 
 
 def test_user_version_tracks_the_ledger(empty_db: sqlite3.Connection) -> None:
     migrate(empty_db)
-    assert user_version(empty_db) == schema_version(empty_db) == 1
+    assert user_version(empty_db) == schema_version(empty_db) == 2
 
 
 def test_repeated_initialization_is_idempotent(file_db: sqlite3.Connection, tmp_path: Path) -> None:
@@ -68,9 +68,9 @@ def test_repeated_initialization_is_idempotent(file_db: sqlite3.Connection, tmp_
     file_db.close()
     again = init_db(tmp_path / "rigzy.db")
     try:
-        assert schema_version(again) == 1
+        assert schema_version(again) == 2
         assert again.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] == before_objects
-        assert again.execute("SELECT count(*) FROM schema_migration").fetchone()[0] == 1
+        assert again.execute("SELECT count(*) FROM schema_migration").fetchone()[0] == 2
         assert again.execute("SELECT count(*) FROM token").fetchone()[0] == 1
         assert migrate(again) == []
     finally:
@@ -112,10 +112,11 @@ def test_refuses_a_renamed_applied_migration(db: sqlite3.Connection, monkeypatch
 
 
 def test_detects_gaps_in_the_ledger(db: sqlite3.Connection, monkeypatch) -> None:
-    second = Migration(2, "second", "CREATE TABLE extra (a INTEGER);")
-    monkeypatch.setattr(migrations_mod, "load_migrations", lambda: (load_migrations()[0], second))
+    known = load_migrations()
+    third = Migration(3, "extra_table", "CREATE TABLE extra (a INTEGER);")
+    monkeypatch.setattr(migrations_mod, "load_migrations", lambda: (*known, third))
     migrate(db)
-    assert schema_version(db) == 2
+    assert schema_version(db) == 3
 
     db.execute("DELETE FROM schema_migration WHERE version = 1")
     with pytest.raises(MigrationError, match="gaps"):

@@ -2,8 +2,8 @@
 
 Solana token-launch intelligence. This repository contains the Phase 0/1/2 research
 deliverables, the **M0 database foundation**, the **M1 CoinGecko client**, the **M2 discovery
-job**, the **M3 resolution job** and the **M5 observation job with its metric engine**. Cohorts,
-the read API and the UI are not implemented yet.
+job**, the **M3 resolution job**, the **M5 observation job with its metric engine** and the **M6
+cohort engine with its benchmark snapshots**. The read API and the UI are not implemented yet.
 
 ## Status
 
@@ -16,8 +16,9 @@ the read API and the UI are not implemented yet.
 | M1 | CoinGecko client: throttle, retries, ledger, cache | complete |
 | M2 | `discover` job: new_pools/megafilter/trending, pool upsert, age + major-pair classification | complete |
 | M3 | `resolve` job: `tokens/{mint}/pools` expansion, canonical launch pool, sibling/expansion relations | complete |
-| **M5** | **`observe` job + metric engine: candle acquisition, price change, volume decay, inactivity** | **complete** |
-| M4, M6–M8 | read API, cohorts, UI, deploy | not started |
+| M5 | `observe` job + metric engine: candle acquisition, price change, volume decay, inactivity | complete |
+| **M6** | **`cohort_snapshot` job + cohort engine: cells, widening ladder, percentile, frozen snapshots** | **complete** |
+| M4, M7–M8 | read API, UI, deploy | not started |
 
 M2 stores raw pool records and the launched mint's first-seen creation time; it does not decide
 the canonical pool (`relation` stays `unknown` until M3), fetch candles or expose a route.
@@ -29,6 +30,7 @@ backend/
   config.py              DB path, pragmas, client defaults
   db/
     schema.sql           migration 0001: 11 tables, 11 indexes, 3 views
+    migration_0002_cohort_snapshot.sql   migration 0002: cohort_snapshot (M6)
     connect.py           connection factory (foreign_keys, WAL, synchronous, busy_timeout)
     migrations.py        versioned runner, statement splitter, ledger guards
     migrate.py           CLI: initialize / --status / --check
@@ -44,11 +46,13 @@ backend/
     canonical.py         M3 canonical-pool rule (pure: earliest, volume tie, address tie)
     resolve.py           M3 resolution job + CLI (expansion, relations, reconciliation)
     observe.py           M5 observation job + CLI (three series per token, metrics, flags)
+    cohort_snapshot.py   M6 cohort job + CLI (cells, per-subject snapshots, run report)
     runlog.py            shared transactions, run-id claiming, flags, ledger totals
   engine/
     metrics.py           M5 metric engine (pure functions: §7.2, §7.3, §7.4, §7.6)
+    cohorts.py           M6 cohort engine (pure: §6.1 keys, ladder, percentile, quantiles)
   tests/                 pytest suite (schema, migrations, client, cache, budget,
-                         discovery, resolution, metrics, observation)
+                         discovery, resolution, metrics, observation, cohorts, snapshots)
 samples/                 sanitized run reports kept as evidence
 scripts/                 Phase 0/1/2 research harnesses
 pytest.ini
@@ -611,6 +615,138 @@ volume. An earlier two-token run on the 31-hour-old launches produced the same s
 * **Hourly history is fetched in one request** (`limit=1000`), which covers the 8-day window with
   room to spare; a token with more than 1000 hourly buckets inside its window is out of scope.
 
+## Cohort engine (M6)
+
+`backend/engine/cohorts.py` turns one metric value into a rank against comparable launches, and
+`backend/jobs/cohort_snapshot.py` stores the result. The engine is pure — observations in, a
+status and a percentile out — so every matching and tie rule is tested without a database.
+
+```bash
+./.venv/Scripts/python -m backend.jobs.cohort_snapshot                 # every eligible token
+./.venv/Scripts/python -m backend.jobs.cohort_snapshot --mint <MINT>   # one mint (repeatable)
+./.venv/Scripts/python -m backend.jobs.cohort_snapshot --limit 20 --dry-run
+./.venv/Scripts/python -m backend.jobs.cohort_snapshot --as-of 2026-12-10T11:00:00Z --report var/m6.json
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--db` | `DB_PATH` or `var/rigzy.db` | target database (migrated on start) |
+| `--mint` | all | snapshot only this mint (repeatable) |
+| `--limit` | `0` (no bound) | snapshot at most N eligible tokens |
+| `--as-of` | now | the generation's clock; the snapshot hour is floored from it |
+| `--horizon` | all four | restrict to `1h`, `6h`, `24h`, `7d` (repeatable) |
+| `--dry-run` | off | evaluate and report without writing cells or snapshots |
+| `--report` | none | write the sanitized JSON run report (`samples/m6-cohort-sample.json`) |
+
+Exit codes: **0** every considered token snapshotted, **3** partial (a write failed, or a named
+mint is not eligible), **1** failed (nothing snapshotted, or a database error).
+
+### What a snapshot is
+
+A subject is a token with a canonical pool, `identity_confidence` of `HIGH` or `MEDIUM`, a state
+other than `EXCLUDED`, and at least one `COMPUTED` price metric. For each horizon the job walks
+the §6.2 ladder — **EXACT** (same launch day, DEX, quote class) → **DROP_DEX** → **DROP_QUOTE** →
+**WEEK** → **MONTH** — and stops at the first rung with at least 20 COMPUTED peers. If none
+reaches 20, the widest rung is published with its count and `INSUFFICIENT_SAMPLE`.
+
+* **Initial liquidity is not a key.** No historical reserve series exists, so a current reserve
+  would be an invented comparison (§6.1). It is not read.
+* **Symbols are not identity.** Membership is by mint and canonical pool only.
+* **The subject is never its own peer.** `cohort_cell` counts every member; the subject's
+  percentile is computed over the members minus itself.
+* **`LOW` confidence is not scored**, and neither are tokens without a canonical pool.
+* **Incomplete history is not verified history.** A peer whose metric is `GAP`, `UNAVAILABLE` or
+  `NOT_YET_ELAPSED` stays out of the distribution and is counted in `excluded_by_status`.
+
+### The numbers
+
+`percentile = (less + 0.5 × equal) / n` over the COMPUTED peer values (§7.5); ties count one half,
+so the result does not depend on peer order. Quartiles use linear interpolation between order
+statistics (Hyndman–Fan type 7), so `p50` of an even sample is the mean of the two middle values.
+Stored percentiles are ratios (0..1), like every other metric here; the API will show 0..100.
+
+| Constant | Value | Effect below it |
+|---|---|---|
+| `MIN_PERCENTILE_PEERS` | 20 | `INSUFFICIENT_SAMPLE`, no percentile, no quartiles |
+| `MIN_7D_PEERS` | 20 | 7d is `ACCUMULATING` with `n`, never a placeholder |
+| `MIN_MEDIAN_PEERS` | 10 | a peer median exists but is not persisted (see limitations) |
+
+### Schema note (migration 0002)
+
+The approved `cohort_cell` (§4.8) is one row per cell: it has no subject column and no percentile
+column, so it cannot represent *"this token ranked at 0.83 in this cell at 11:00"* — the result
+M6 has to persist. Migration 0002 therefore adds `cohort_snapshot`, documented in
+`research/PHASE_2_DATA_MODEL.md` §4.8b; `cohort_cell` is unchanged and still caches each
+distribution.
+
+Each snapshot **freezes** the benchmark it was ranked against (level, window, peer counts,
+quartiles). `cohort_cell` is upserted in place, so a snapshot that only pointed at a cell would
+change meaning when new peers arrived; this one stays readable. `snapshot_at` is the UTC hour,
+so re-running the same clock rewrites the same rows (`PRIMARY KEY (mint, horizon, snapshot_at)`)
+instead of appending duplicates.
+
+### Live run (2026-12-10 11:00 UTC)
+
+First `observe` was run on the M3 database to give the cohort job real inputs: 45 tokens, 135
+series, 0 failures. Then the cohort job. Full report: `samples/m6-cohort-sample.json`.
+
+| Metric | Value |
+|---|---|
+| Tokens | 33 considered, **33 processed**, 0 skipped, 0 failed |
+| Snapshots | **55 written** — 33 `COMPUTED`, 22 `INSUFFICIENT_SAMPLE`, 0 `ACCUMULATING` |
+| Cells | 6 written, 4 `COMPUTED` |
+| Cohort sizes | n=32: 4 · n=28: 1 · n=27: 3 · n=24: 25 · n=10: 22 |
+| Levels | EXACT 25 · DROP_DEX 3 · DROP_QUOTE 1 · WEEK 4 · MONTH 22 |
+| Percentiles | 0.00 to 1.00, mean 0.56 |
+| 7d | no snapshots: all 45 tokens are younger than 8 days (`NOT_YET_ELAPSED`) |
+| Excluded peers | `GAP` only — 7, 9, 10 and 32 peers per cell |
+
+Computed cells (ratios):
+
+| Cell | Level | n peers / computed | p25 | p50 | p75 |
+|---|---|---|---|---|---|
+| `1h\|2026-12-08\|pump-fun\|SOL` | EXACT | 32 / 25 | -0.567 | -0.190 | -0.0004 |
+| `1h\|2026-12-08\|*\|SOL` | DROP_DEX | 37 / 28 | -0.611 | -0.151 | 0.0098 |
+| `1h\|2026-12-08\|*\|*` | DROP_QUOTE | 38 / 29 | -0.567 | -0.112 | 0.0013 |
+| `1h\|2026-12-07\|*\|*` | WEEK | 43 / 33 | -0.322 | -0.047 | 0.154 |
+
+The 6h and 24h snapshots widened all the way to `MONTH` and still found 10 computed peers, so
+they are `INSUFFICIENT_SAMPLE` by design rather than published on a thin sample. Rerunning the
+job in the same hour left 55 rows, not 110.
+
+Hand check against the database: for the top-ranked 1h subject in
+`1h|2026-12-08|pump-fun|SOL`, 24 computed peers, 24 below it, none equal → `(24 + 0)/24 = 1.00`,
+which is the stored percentile; the stored `p25/p50/p75` reproduce exactly.
+
+### Test coverage
+
+* `backend/tests/test_cohorts.py` — 21 engine tests: age-bucket edges, ladder order and anchors,
+  DEX and quote separation, launch-period windows, self-exclusion, hand-computed percentiles and
+  ties, order independence, quantiles, the 20-peer and 7d gates, `excluded_by_status`, and rung
+  selection.
+* `backend/tests/test_cohort_snapshot.py` — 23 job tests: exact cell membership, self-exclusion,
+  the widening ladder, availability and confidence filtering, tokens without a canonical pool,
+  insufficient samples and I8, 7d accumulating, missing metric rows, idempotent reruns,
+  cross-database reproducibility, dry run, transaction rollback, invariants after a full run,
+  CLI exit codes and the AC14 static check.
+
+### M6 limitations (deliberate)
+
+* **7d is empty until the cohort is old enough.** Every token in the live database is younger
+  than 8 days, so there is no 7d benchmark yet. That is the clock, not a defect.
+* **The 10–19 peer median is not persisted.** I8 forbids quartiles on a non-`COMPUTED` cell and
+  a cell is only `COMPUTED` at 20 peers, so `cohort_cell` stores `p50` only from 20 peers up.
+  The engine reports `median_available` so a later read layer can honour the 10-peer rule.
+* **Widened cells mix launch days.** At `WEEK` and `MONTH` the comparison includes other days'
+  launches. The level and window are stored with every snapshot so this is never mistaken for an
+  exact-day comparison.
+* **`age_bucket` is recorded, not matched.** Matching uses the shared `launch_day` plus a metric
+  measured at exactly `t0 + h`; an exact age-bucket filter would split a valid single-day cohort
+  across bucket edges.
+* **Old generations accumulate.** Snapshots are kept per hour on purpose; pruning them belongs to
+  the `cleanup` job (§5.2), which is not part of M6.
+* **Only price change has cells.** Volume decay and inactivity have no cohort vocabulary in §6.1.
+
 ## Invariants
 
 CHECK, PRIMARY KEY and FOREIGN KEY enforce what SQL can express. `backend/db/invariants.py`
@@ -623,7 +759,10 @@ token, is marked canonical, and is referenced), I7 (candle subject matches its s
 I3 (closed buckets are immutable) is enforced by the M5 writer, which never rewrites a closed
 row, and asserted by `backend/tests/test_observe.py`. I6 (no code reads
 `pool.reserve_usd_current` outside display) is checked there too, by parsing the observation
-module's code rather than its prose.
+module's code rather than its prose, and again for the cohort modules.
+
+I8 also guards `cohort_snapshot` structurally: CHECK constraints require a percentile and `p50`
+if and only if the status is `COMPUTED`, and forbid every quartile otherwise.
 
 ## Notes on the model
 
@@ -647,4 +786,4 @@ module's code rather than its prose.
 
 ## Not in this milestone
 
-Cohort snapshots (M6), API routes (M4/M7), frontend (M7), deployment and soak (M8).
+API routes (M4/M7), frontend (M7), deployment and soak (M8).
