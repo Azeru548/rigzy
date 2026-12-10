@@ -1,4 +1,4 @@
-"""M7 — the read-only FastAPI application (architecture §1, §3).
+"""M7/M8 — the read-only FastAPI application (architecture §1, §3, §3.6).
 
 One process, one SQLite file, no writes. The app adds three things to the routes:
 
@@ -6,8 +6,15 @@ One process, one SQLite file, no writes. The app adds three things to the routes
 * CORS limited to an explicit allowlist, because the frontend is a different origin;
 * ``Cache-Control`` on API reads, matching the frontend's ``revalidate`` window.
 
-``/health`` reports database reachability and job freshness. It never returns a path, a key or a
-request-ledger total: those are operational details, not product data.
+Health is split on purpose (M8):
+
+* ``/health`` is **liveness**: the process answers and the database is readable. A Fly check must
+  not fail because a job is late — a restart would not fix that and would stop ingestion.
+* ``/health/ingestion`` is **freshness**: last success per stage, per-stage status, run failures in
+  the last day, and an explicit reason per stale stage. It returns 503 when ingestion is not
+  healthy, so a stale pipeline can never be read as "fine because the database opens".
+
+Neither endpoint exposes a path, a credential or a request-ledger total.
 
 Run it with::
 
@@ -23,14 +30,22 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from backend.api.deps import open_db
 from backend.api.errors import ApiError
 from backend.api.routes_tokens import router as tokens_router
-from backend.api.schemas import VERSION, DbHealth, HealthResponse, RunInfo
+from backend.api.schemas import (
+    VERSION,
+    DbHealth,
+    HealthResponse,
+    IngestionHealth,
+    JobHealth,
+    RunInfo,
+)
 from backend.config import db_path as configured_db_path
 from backend.db import repo
 from backend.db.connect import connect
@@ -38,13 +53,18 @@ from backend.db.connect import connect
 #: Local development origins; override with a comma-separated list in production.
 DEFAULT_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
 
-#: An observe run older than this means the accumulation stopped (architecture §3.6).
-OBSERVE_STALE_SECONDS = 2 * 3600
-
-#: A discover run older than this is a soft "stale" banner, not a failure.
-DISCOVER_STALE_SECONDS = 90 * 60
+#: Expected gap between successful runs of each stage (spec §5.2). A test asserts this matches
+#: `backend.jobs.schedule.INTERVALS`, so the health contract cannot drift from the scheduler.
+EXPECTED_INTERVALS: dict[str, int] = {
+    "discover": 30 * 60,
+    "resolve": 30 * 60,
+    "observe": 60 * 60,
+    "cohort_snapshot": 60 * 60,
+}
 
 CACHE_CONTROL = "public, s-maxage=60, stale-while-revalidate=300"
+
+DAY = 86400
 
 
 def cors_origins() -> list[str]:
@@ -59,65 +79,118 @@ def _iso(epoch: int | None) -> str | None:
     return datetime.fromtimestamp(int(epoch), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _run_info(row: dict) -> RunInfo:
-    finished = row["finished_at"]
+def _now() -> int:
+    return int(datetime.now(timezone.utc).timestamp())
+
+
+def _run_info(row: dict | None, *, now: int) -> RunInfo | None:
+    if row is None:
+        return None
+    stamp = row["finished_at"] or row["started_at"]
     return RunInfo(
         run_id=row["run_id"],
         outcome=row["outcome"],
-        finished_at=_iso(finished),
-        age_seconds=(int(datetime.now(timezone.utc).timestamp()) - int(finished)) if finished else None,
+        finished_at=_iso(row["finished_at"]),
+        age_seconds=(now - int(stamp)) if stamp else None,
     )
 
 
-def health(app: FastAPI) -> tuple[HealthResponse, int]:
-    """Database reachability plus job freshness, with the status code the monitor expects."""
+# --------------------------------------------------------------------------- #
+# liveness
+# --------------------------------------------------------------------------- #
+def liveness(app: FastAPI) -> tuple[HealthResponse, int]:
+    """The database is reachable and the schema answers. No job state is involved."""
     path = Path(app.state.db_path)
-    reasons: list[str] = []
+    now = _now()
     db = DbHealth(ok=False)
-    runs: list[dict] = []
 
-    if not path.exists():
-        reasons.append("The database file is missing on this server.")
-    else:
+    if path.exists():
         try:
             conn = connect(path)
             try:
                 conn.execute("PRAGMA query_only = ON")
                 db = DbHealth(ok=True, size_mb=repo.size_mb(conn), **repo.counts(conn))
-                runs = repo.latest_runs(conn)
             finally:
                 conn.close()
-        except (sqlite3.Error, RuntimeError) as exc:
-            reasons.append(f"The database could not be read ({type(exc).__name__}).")
+        except (sqlite3.Error, RuntimeError):
+            db = DbHealth(ok=False)
 
-    jobs: dict[str, RunInfo] = {}
-    for row in runs:
-        jobs[row["job"]] = _run_info(row)
-
-    observe = jobs.get("observe")
-    if db.ok:
-        if observe is None:
-            reasons.append("No observe run has been recorded yet.")
-        elif observe.age_seconds is not None and observe.age_seconds > OBSERVE_STALE_SECONDS:
-            reasons.append("The last observe run is older than two hours.")
-
-    discover = jobs.get("discover")
-    stale = discover is None or (
-        discover.age_seconds is not None and discover.age_seconds > DISCOVER_STALE_SECONDS
-    )
-
-    ok = db.ok and not reasons
     return (
         HealthResponse(
-            ok=ok,
+            ok=db.ok,
+            status="live" if db.ok else "unavailable",
             version=VERSION,
             db=db,
-            jobs=jobs,
-            stale=stale,
-            reasons=reasons,
-            generated_at=_iso(int(datetime.now(timezone.utc).timestamp())) or "",
+            generated_at=_iso(now) or "",
         ),
-        200 if ok else 503,
+        200 if db.ok else 503,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# ingestion freshness
+# --------------------------------------------------------------------------- #
+def ingestion(conn: sqlite3.Connection, *, now: int) -> IngestionHealth:
+    """Per-stage freshness with an explicit reason. Stale ingestion is never healthy."""
+    latest = {row["job"]: row for row in repo.latest_runs(conn)}
+    completed = {row["job"]: row for row in repo.last_completed_runs(conn)}
+    outcomes = repo.run_outcomes_since(conn, now - DAY)
+
+    jobs: dict[str, JobHealth] = {}
+    reasons: list[str] = []
+
+    for job, interval in EXPECTED_INTERVALS.items():
+        success = completed.get(job)
+        last = latest.get(job)
+        age = (now - int(success["finished_at"] or success["started_at"])) if success else None
+
+        status = "fresh"
+        reason: str | None = None
+        if success is None:
+            status = "missing"
+            reason = f"No {job} run has produced data yet."
+        elif last is not None and last["outcome"] in ("failed", "partial"):
+            # A stage that just ran and did not finish is not healthy, even if the clock is young.
+            status = "failing"
+            reason = f"The latest {job} run was {last['outcome']}."
+            if age is not None and age > interval:
+                reason += f" The last complete run was {age // 60} minutes ago."
+        elif age is not None and age > interval:
+            status = "stale"
+            reason = (
+                f"{job} last completed {age // 60} minutes ago; the interval is "
+                f"{interval // 60} minutes."
+            )
+
+        if reason is not None:
+            reasons.append(reason)
+
+        jobs[job] = JobHealth(
+            job=job,
+            interval_seconds=interval,
+            status=status,
+            last_completed=_run_info(success, now=now),
+            last_run=_run_info(last, now=now),
+            age_seconds=age,
+            reason=reason,
+        )
+
+    ok = all(item.status == "fresh" for item in jobs.values())
+    if ok:
+        overall = "healthy"
+    elif any(item.status in ("missing", "failing") for item in jobs.values()):
+        overall = "failing"
+    else:
+        overall = "stale"
+
+    return IngestionHealth(
+        ok=ok,
+        status=overall,
+        reasons=reasons,
+        jobs=jobs,
+        failed_runs_24h=sum(item.get("failed", 0) for item in outcomes.values()),
+        partial_runs_24h=sum(item.get("partial", 0) for item in outcomes.values()),
+        generated_at=_iso(now) or "",
     )
 
 
@@ -176,7 +249,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
 
     @app.get("/health", response_model=HealthResponse, tags=["meta"])
     def health_endpoint(response: Response) -> HealthResponse:
-        payload, status = health(app)
+        payload, status = liveness(app)
         response.status_code = status
         response.headers["Cache-Control"] = "no-store"
         return payload
@@ -184,6 +257,18 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     @app.get("/healthz", response_model=HealthResponse, include_in_schema=False)
     def health_alias(response: Response) -> HealthResponse:
         return health_endpoint(response)
+
+    @app.get(
+        "/health/ingestion",
+        response_model=IngestionHealth,
+        tags=["meta"],
+        dependencies=[Depends(open_db)],
+    )
+    def ingestion_endpoint(request: Request, response: Response) -> IngestionHealth:
+        payload = ingestion(request.state.db, now=_now())
+        response.status_code = 200 if payload.ok else 503
+        response.headers["Cache-Control"] = "no-store"
+        return payload
 
     @app.middleware("http")
     async def _cache_headers(request: Request, call_next):
@@ -212,8 +297,6 @@ def main(argv: list[str] | None = None) -> int:
         print("backend.app: uvicorn is not installed (pip install -r requirements.txt)", file=sys.stderr)
         return 1
 
-    target = f"{Path(args.db).as_posix()}" if args.db else str(configured_db_path())
-    os.environ.setdefault("RIGZY_APP_DB", target)
     uvicorn.run(
         "backend.app:app" if args.reload else create_app(args.db),
         host=args.host,

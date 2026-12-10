@@ -209,10 +209,34 @@ class DbHealth(BaseModel):
 
 
 class HealthResponse(BaseModel):
+    """Liveness only: the process answers and the database can be read.
+
+    Ingestion freshness is deliberately *not* part of this payload: a readable database with a
+    dead discovery job must not be described as healthy.
+    """
+
     ok: bool
+    status: str
     version: str
     db: DbHealth
-    jobs: dict[str, RunInfo]
-    stale: bool
+    generated_at: str
+
+
+class JobHealth(BaseModel):
+    job: str
+    interval_seconds: int
+    status: str  # fresh | stale | failing | missing
+    last_completed: RunInfo | None = None  # newest ok or partial run: the staleness clock
+    last_run: RunInfo | None = None
+    age_seconds: int | None = None
+    reason: str | None = None
+
+
+class IngestionHealth(BaseModel):
+    ok: bool
+    status: str  # healthy | stale | failing
     reasons: list[str] = Field(default_factory=list)
+    jobs: dict[str, JobHealth] = Field(default_factory=dict)
+    failed_runs_24h: int = 0
+    partial_runs_24h: int = 0
     generated_at: str

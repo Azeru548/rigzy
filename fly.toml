@@ -1,0 +1,47 @@
+# Rigzy production — one machine, one persistent volume, two processes.
+#
+#   fly volumes create rigzy_data --size 1 --region iad
+#   fly secrets set COINGECKO_API_KEY=... CORS_ALLOW_ORIGINS=https://<frontend-domain>
+#   fly deploy --ha=false
+#
+# The scheduler shares the machine and the volume with the API: SQLite is a file, so exactly one
+# scheduler may run at a time. Do not scale `scheduler` above 1.
+app = "rigzy-api"
+primary_region = "iad"
+
+[build]
+  dockerfile = "backend/Dockerfile"
+
+[env]
+  DB_PATH = "/data/rigzy.db"
+
+# CORS_ALLOW_ORIGINS is a secret, not an [env] value: it names the deployed frontend origin and it
+# must match exactly, so it is set at deploy time instead of being committed.
+# The API key is a secret as well and never appears in this file.
+
+[mounts]
+  source = "rigzy_data"
+  destination = "/data"
+
+[processes]
+  api = "python -m backend.app --db /data/rigzy.db --host 0.0.0.0 --port 8000"
+  scheduler = "python -m backend.jobs.schedule --db /data/rigzy.db --backup-dir /data/backups --tick 60"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["api"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -7,6 +7,7 @@ factory, the `query_only` pragma and the SQL in `backend/db/repo.py` are all exe
 from __future__ import annotations
 
 import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -275,16 +276,22 @@ def test_a_horizon_without_a_value_explains_why(client: TestClient, file_db) -> 
 # --------------------------------------------------------------------------- #
 # health, CORS and leakage
 # --------------------------------------------------------------------------- #
-def test_health_reports_the_database(client: TestClient) -> None:
+def test_health_reports_liveness_only(client: TestClient) -> None:
     response = client.get("/health")
 
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True
+    assert body["status"] == "live"
     assert body["db"]["ok"] is True
     assert body["db"]["tokens"] >= 1
-    assert body["jobs"]["observe"]["outcome"] == "ok"
-    assert body["reasons"] == []
+    # Freshness is a different question with a different endpoint.
+    assert "jobs" not in body
+    assert "stale" not in body
+
+
+def test_healthz_is_the_same_liveness_answer(client: TestClient) -> None:
+    assert client.get("/healthz").json()["status"] == "live"
 
 
 def test_health_is_503_when_the_database_is_missing(tmp_path: Path) -> None:
@@ -295,8 +302,125 @@ def test_health_is_503_when_the_database_is_missing(tmp_path: Path) -> None:
     assert response.status_code == 503
     body = response.json()
     assert body["ok"] is False
+    assert body["status"] == "unavailable"
     assert body["db"]["ok"] is False
-    assert "missing" in body["reasons"][0].lower()
+    assert not response.text.lower().count("absent.db")  # no filesystem path in the body
+
+
+def _add_job_run(
+    conn: sqlite3.Connection, job: str, *, outcome: str = "ok", age: int = 60, run_id: str | None = None
+) -> str:
+    """One ingest_run row, `age` seconds before now, finished unless it is still running."""
+    started = int(time.time()) - age
+    run_id = run_id or f"{job}-{outcome}-{age}-{started}"
+    finished = None if outcome == "running" else started + 5
+    conn.execute(
+        "INSERT INTO ingest_run (run_id, job, started_at, finished_at, outcome)"
+        " VALUES (?,?,?,?,?)",
+        (run_id, job, started, finished, outcome),
+    )
+    conn.commit()
+    return run_id
+
+
+def test_ingestion_is_healthy_when_every_stage_is_fresh(client: TestClient, file_db) -> None:
+    for job in ("discover", "resolve", "observe", "cohort_snapshot"):
+        _add_job_run(file_db, job, age=120)
+
+    response = client.get("/health/ingestion")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is True and body["status"] == "healthy"
+    assert body["reasons"] == []
+    assert {job: item["status"] for job, item in body["jobs"].items()} == {
+        "discover": "fresh",
+        "resolve": "fresh",
+        "observe": "fresh",
+        "cohort_snapshot": "fresh",
+    }
+    assert body["failed_runs_24h"] == 0
+
+
+def test_a_stale_discovery_is_never_reported_as_healthy(client: TestClient, file_db) -> None:
+    """The database opens fine; ingestion is still not healthy, and says why."""
+    for job in ("resolve", "observe", "cohort_snapshot"):
+        _add_job_run(file_db, job, age=120)
+    _add_job_run(file_db, "discover", age=3 * HOUR)
+
+    assert client.get("/health").status_code == 200
+
+    response = client.get("/health/ingestion")
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["ok"] is False and body["status"] == "stale"
+    discover = body["jobs"]["discover"]
+    assert discover["status"] == "stale"
+    assert discover["age_seconds"] >= 3 * HOUR - 10  # age is measured from finished_at
+    assert any("discover" in reason and "interval" in reason for reason in body["reasons"])
+
+
+def test_a_stage_with_no_success_is_missing_not_zero(client: TestClient, file_db) -> None:
+    # The fixture records one old observe run; the other three stages never ran.
+    response = client.get("/health/ingestion")
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["status"] == "failing"
+    for job in ("discover", "resolve", "cohort_snapshot"):
+        item = body["jobs"][job]
+        assert item["status"] == "missing"
+        assert item["last_completed"] is None
+        assert item["age_seconds"] is None
+        assert "produced data" in item["reason"]
+    assert body["jobs"]["observe"]["status"] == "stale"
+
+
+def test_a_partial_run_keeps_a_fresh_stage_out_of_healthy(client: TestClient, file_db) -> None:
+    for job in ("discover", "resolve", "observe", "cohort_snapshot"):
+        _add_job_run(file_db, job, age=600)
+    _add_job_run(file_db, "resolve", outcome="partial", age=60)
+
+    body = client.get("/health/ingestion").json()
+
+    assert body["ok"] is False
+    assert body["jobs"]["resolve"]["status"] == "failing"
+    assert body["partial_runs_24h"] == 1
+    assert any("partial" in reason for reason in body["reasons"])
+
+
+def test_a_partial_run_resets_the_clock_but_not_the_verdict(client: TestClient, file_db) -> None:
+    """A partial run did reach the source, so it is fresh in time — and still not healthy."""
+    _add_job_run(file_db, "resolve", age=5 * HOUR)
+    _add_job_run(file_db, "resolve", outcome="partial", age=120)
+
+    item = client.get("/health/ingestion").json()["jobs"]["resolve"]
+
+    assert item["status"] == "failing"
+    assert item["reason"] == "The latest resolve run was partial."
+    assert item["last_completed"]["outcome"] == "partial"
+    assert item["age_seconds"] < 600
+
+
+def test_failed_runs_are_counted_for_the_last_day(client: TestClient, file_db) -> None:
+    # A failure followed by a success is a recovery: fresh, but the failure is still counted.
+    _add_job_run(file_db, "discover", age=60)
+    _add_job_run(file_db, "discover", outcome="failed", age=1200)
+    _add_job_run(file_db, "discover", outcome="failed", age=3 * 86400)  # older than a day
+
+    body = client.get("/health/ingestion").json()
+
+    assert body["failed_runs_24h"] == 1
+    assert body["jobs"]["discover"]["status"] == "fresh"
+    assert body["jobs"]["discover"]["last_run"]["outcome"] == "ok"
+
+
+def test_health_intervals_match_the_scheduler() -> None:
+    from backend.app import EXPECTED_INTERVALS
+    from backend.jobs.schedule import INTERVALS
+
+    assert EXPECTED_INTERVALS == INTERVALS
 
 
 def test_cors_allows_the_frontend_origin(client: TestClient) -> None:
@@ -313,8 +437,8 @@ def test_cors_allows_the_frontend_origin(client: TestClient) -> None:
 
 
 def test_responses_do_not_leak_paths_or_secrets(client: TestClient, file_db) -> None:
-    for path in ("/health", f"/api/tokens/{MINT}", f"/api/tokens/{MINT}/metrics",
-                 f"/api/tokens/{MINT}/benchmarks"):
+    for path in ("/health", "/health/ingestion", f"/api/tokens/{MINT}",
+                 f"/api/tokens/{MINT}/metrics", f"/api/tokens/{MINT}/benchmarks"):
         text = client.get(path).text
         assert "COINGECKO" not in text
         assert "api_key" not in text.lower()

@@ -3,8 +3,9 @@
 Solana token-launch intelligence. This repository contains the Phase 0/1/2 research
 deliverables, the **M0 database foundation**, the **M1 CoinGecko client**, the **M2 discovery
 job**, the **M3 resolution job**, the **M5 observation job with its metric engine**, the **M6
-cohort engine with its benchmark snapshots** and the **M7 read API with its Next.js frontend**.
-Scheduling, deployment and wallets are out of scope.
+cohort engine with its benchmark snapshots**, the **M7 read API with its Next.js frontend** and the
+**M8 scheduler, deployment configuration and backups**. Wallets, trading and predictions are out of
+scope.
 
 ## Status
 
@@ -21,7 +22,7 @@ Scheduling, deployment and wallets are out of scope.
 | M6 | `cohort_snapshot` job + cohort engine: cells, widening ladder, percentile, frozen snapshots | complete |
 | **M7** | **read-only FastAPI API + Next.js frontend: search, analysis, cohort comparison** | **complete** |
 | M4 | read API layer — delivered inside M7 | complete |
-| M8 | scheduler, deployment, soak | not started |
+| **M8** | **scheduler, deployment config, backups, health split, soak** | **complete** — deployment files ready; the live deploy is blocked on Fly.io and Vercel credentials (see *M8 verification*) |
 
 M2 stores raw pool records and the launched mint's first-seen creation time; it does not decide
 the canonical pool (`relation` stays `unknown` until M3), fetch candles or expose a route.
@@ -777,7 +778,8 @@ write route.
 
 | Route | Returns |
 |---|---|
-| `GET /health` | database reachability, row counts, last job runs, stale flag (503 when unhealthy) |
+| `GET /health` | **liveness only**: database readable, row counts, size (503 when unreadable) |
+| `GET /health/ingestion` | **freshness**: per-stage status and last success, explicit stale reasons, failed/partial run counts (503 when not healthy) |
 | `GET /api/tokens/{mint}` | identity, launch time and age, canonical pool, pools, history completeness, freshness |
 | `GET /api/tokens/{mint}/metrics` | price change 1h/6h/24h/7d, volume decay with components, inactivity, entry price |
 | `GET /api/tokens/{mint}/benchmarks` | per horizon: cohort level, peers, percentile and quartiles, or the reason there is none |
@@ -845,6 +847,92 @@ line colour, white text, and green/red only for a signed price move.
 * `samples/m7-implementation-report.md` holds the evidence and the list of what was not visually
   reviewed.
 
+## Ingestion scheduler (M8)
+
+`backend/jobs/schedule.py` runs the four existing jobs in dependency order. It adds no business
+logic: each stage calls the same `run_discovery` / `run_resolution` / `run_observation` /
+`run_cohorts` function the CLI calls.
+
+```bash
+set -a; . ./.env; set +a
+./.venv/Scripts/python -m backend.jobs.schedule --db var/m2_discovery.db --once
+./.venv/Scripts/python -m backend.jobs.schedule --db var/m2_discovery.db --dry-run
+./.venv/Scripts/python -m backend.jobs.schedule --db var/m2_discovery.db --backup-dir var/backups
+```
+
+| Stage | Interval | Depends on | API calls |
+|---|---|---|---|
+| `discover` | 30 min | — | list feeds, paginated |
+| `resolve` | 30 min | `discover` | `tokens/{mint}/pools`, cached |
+| `observe` | 60 min | `resolve` | OHLCV per window, 55 min per-token throttle |
+| `cohort_snapshot` | 60 min | `observe` | none (derived from stored metrics) |
+
+The loop (one cycle per minute) keeps four rules:
+
+* **No overlap.** A stage does not start while an earlier run of it is still `running`. A run that
+  is older than two hours is closed as `failed` with an `abandoned` error, then the stage may run.
+  A crash never becomes a success and never blocks the pipeline for good.
+* **Order.** A cycle stops the chain when a stage fails: the later stages are recorded as `blocked`,
+  not `ok`.
+* **Freshness.** A stage whose last `ok` run is younger than its interval is skipped, so a restart
+  does not repeat API work. `partial` does not count as fresh.
+* **Honest outcomes.** The scheduler copies each job's own `ok`/`partial`/`failed` and stops the
+  cycle if the client reports budget exhaustion. Exit code 0 means every executed stage was `ok`,
+  3 means partial or blocked, 1 means failed.
+
+Run one scheduler process. SQLite is a file, so two schedulers would only race each other.
+
+## Deployment (M8)
+
+One Fly.io machine with one volume, plus the frontend on Vercel. That is the Phase 2 plan
+(architecture §8): no managed database, no queue, no extra service.
+
+```bash
+fly launch --no-deploy --name rigzy-api --region iad   # once, if the app does not exist
+fly volumes create rigzy_data --size 1 --region iad    # the persistent database
+fly secrets set COINGECKO_API_KEY=... CORS_ALLOW_ORIGINS=https://<frontend-domain>
+fly deploy --ha=false
+fly scale count api=1 scheduler=1
+```
+
+| Item | Value |
+|---|---|
+| Database | `/data/rigzy.db` on the `rigzy_data` volume — **never** the container filesystem |
+| API process | `python -m backend.app --db /data/rigzy.db --host 0.0.0.0 --port 8000` |
+| Scheduler process | `python -m backend.jobs.schedule --db /data/rigzy.db --backup-dir /data/backups` |
+| Health check | `GET /healthz`, every 30 s — liveness only, so a late job never restarts the API |
+| Secrets | `COINGECKO_API_KEY`, `CORS_ALLOW_ORIGINS` via `fly secrets`; never in `fly.toml` |
+| Frontend env | `API_BASE_URL=https://rigzy-api.fly.dev` (server-side only, set in Vercel) |
+| Migrations | applied by the API at start and by the scheduler on every cycle (`init_db`) |
+
+`fly.toml`, `backend/Dockerfile` and `.dockerignore` hold this configuration. The image runs as a
+non-root user (uid 10001) that owns `/data`; SQLite needs write access to the volume for WAL files.
+
+### Backup and restore
+
+```bash
+# backup: consistent copy while jobs write, integrity-checked, keeps 7 daily files
+fly ssh console -a rigzy-api -C "python scripts/backup_db.py --db /data/rigzy.db --out /data/backups --keep 7"
+fly sftp get /data/backups/rigzy-YYYYMMDD.db ./rigzy-backup.db
+
+# restore (stops nothing, but do it with the scheduler stopped)
+fly ssh console -a rigzy-api -C "python scripts/restore_db.py --from /data/backups/rigzy-YYYYMMDD.db --db /data/rigzy.db --force"
+fly ssh console -a rigzy-api -C "python -m backend.db.migrate --check --db /data/rigzy.db"
+```
+
+The scheduler writes one verified backup per UTC day at 03:xx to `/data/backups` and prunes older
+files, so a redeploy, a crash or a bad write is recoverable without a second service. `cp` of a live
+WAL database is not a backup; `scripts/backup_db.py` uses the SQLite online backup API and fails if
+the copy does not pass `PRAGMA integrity_check`.
+
+### M8 verification
+
+* `backend/tests/test_schedule.py` — 16 tests: order, freshness, overlap, abandoned-run takeover, dependency blocking, crash isolation, partial reporting, dry run, skip, force, backup.
+* `backend/tests/test_backup.py` — 6 tests: consistent copy, integrity failure, restore refusal, side-file removal, pruning.
+* `backend/tests/test_api.py` — liveness vs freshness, stale reason, missing stage, partial stage, per-day failure counts, interval parity with the scheduler.
+* `scripts/verify_frontend.py` compares the rendered pages against API payloads.
+* `samples/m8-production-report.md` — deployment status, pipeline evidence, soak figures and the list of what is still unverified.
+
 ## Invariants
 
 CHECK, PRIMARY KEY and FOREIGN KEY enforce what SQL can express. `backend/db/invariants.py`
@@ -884,5 +972,5 @@ if and only if the status is `COMPUTED`, and forbid every quartile otherwise.
 
 ## Not in this milestone
 
-Scheduling and automated ingestion, deployment and soak (M8), wallets, trading and any
-generated prediction.
+Wallets, trading, generated predictions, alerting, and the `freeze_mature` and `cleanup` jobs of
+spec §5.2 (the daily backup replaces nothing in M8; those two jobs remain unimplemented).

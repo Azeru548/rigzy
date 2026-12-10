@@ -269,6 +269,32 @@
   overflow-wrap: anywhere;
 }
 
+.stateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.stateButton {
+  display: inline-block;
+  padding: 10px 16px;
+  background: var(--text);
+  color: #111;
+  border: 0;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.stateHint {
+  margin-top: 18px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
 @media (max-width: 900px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

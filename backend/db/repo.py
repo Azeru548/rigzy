@@ -80,6 +80,37 @@ FROM (
 WHERE rn = 1
 """
 
+LAST_SUCCESS_SQL = """
+SELECT job, run_id, started_at, finished_at, outcome
+FROM (
+  SELECT job, run_id, started_at, finished_at, outcome,
+         ROW_NUMBER() OVER (PARTITION BY job ORDER BY started_at DESC, run_id DESC) AS rn
+  FROM ingest_run
+  WHERE outcome = 'ok'
+)
+WHERE rn = 1
+"""
+
+LAST_COMPLETION_SQL = """
+SELECT job, run_id, started_at, finished_at, outcome
+FROM (
+  SELECT job, run_id, started_at, finished_at, outcome,
+         ROW_NUMBER() OVER (PARTITION BY job ORDER BY started_at DESC, run_id DESC) AS rn
+  FROM ingest_run
+  WHERE outcome IN ('ok', 'partial')
+)
+WHERE rn = 1
+"""
+
+RUN_OUTCOMES_SQL = """
+SELECT job,
+       sum(outcome = 'failed')  AS failed,
+       sum(outcome = 'partial') AS partial
+FROM ingest_run
+WHERE started_at >= :since
+GROUP BY job
+"""
+
 COUNTS_SQL = """
 SELECT
   (SELECT count(*) FROM token)    AS tokens,
@@ -124,6 +155,29 @@ def snapshots(conn: sqlite3.Connection, mint: str) -> list[dict]:
 
 def latest_runs(conn: sqlite3.Connection) -> list[dict]:
     return [dict(row) for row in conn.execute(LATEST_RUNS_SQL).fetchall()]
+
+
+def last_success_runs(conn: sqlite3.Connection) -> list[dict]:
+    """Newest `ok` run per job. `partial` is not a success for freshness."""
+    return [dict(row) for row in conn.execute(LAST_SUCCESS_SQL).fetchall()]
+
+
+def last_completed_runs(conn: sqlite3.Connection) -> list[dict]:
+    """Newest run that finished its scope (`ok`) or most of it (`partial`).
+
+    This is the clock for *staleness*: a partial run did reach the source and wrote rows, while a
+    `failed` or `running` one did not. Whether that run left the stage healthy is a separate
+    question, answered by its outcome.
+    """
+    return [dict(row) for row in conn.execute(LAST_COMPLETION_SQL).fetchall()]
+
+
+def run_outcomes_since(conn: sqlite3.Connection, since: int) -> dict[str, dict[str, int]]:
+    rows = conn.execute(RUN_OUTCOMES_SQL, {"since": int(since)}).fetchall()
+    return {
+        row["job"]: {"failed": int(row["failed"] or 0), "partial": int(row["partial"] or 0)}
+        for row in rows
+    }
 
 
 def counts(conn: sqlite3.Connection) -> dict[str, int]:

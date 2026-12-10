@@ -9,6 +9,7 @@ import {
   getToken,
   getTokenBenchmarks,
   getTokenMetrics,
+  type Benchmarks,
   type Metric,
   type TokenDetail,
   type TokenMetrics,
@@ -124,6 +125,36 @@ function Identity({ detail }: { detail: TokenDetail }) {
   );
 }
 
+/**
+ * The API could not answer.
+ *
+ * Rendered here, inside the page, so the visitor sees this message with a plain HTTP 200 and a
+ * working "try again" link. Throwing instead would let Next.js replace the whole page with its
+ * bare `500 Internal Server Error` screen, which hides the reason and offers no way back.
+ */
+function ReadFailure({ mint }: { mint: string }) {
+  return (
+    <main className={`shell ${styles.state}`} role="alert">
+      <p className="eyebrow">Read error</p>
+      <h1 className={styles.stateTitle}>The launch data could not be read.</h1>
+      <p className={styles.stateBody}>
+        The API did not answer, or it returned an error. This page is not showing an empty result:
+        nothing was invented to replace it.
+      </p>
+      <p className={`mono ${styles.stateMint}`}>{mint}</p>
+      <div className={styles.stateActions}>
+        <Link className={styles.stateButton} href={`/token/${mint}`}>
+          Try again
+        </Link>
+        <Link className={styles.back} href="/">
+          Back to search
+        </Link>
+      </div>
+      <p className={styles.stateHint}>If the API is still starting, this page will work once it answers.</p>
+    </main>
+  );
+}
+
 export default async function TokenPage({ params }: PageProps) {
   const { mint } = await params;
 
@@ -132,16 +163,18 @@ export default async function TokenPage({ params }: PageProps) {
   }
 
   let detail: TokenDetail;
+  let metrics: TokenMetrics;
+  let benchmarks: Benchmarks;
   try {
     detail = await getToken(mint);
+    [metrics, benchmarks] = await Promise.all([getTokenMetrics(mint), getTokenBenchmarks(mint)]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return <NotObserved mint={mint} />;
     }
-    throw error;
+    return <ReadFailure mint={mint} />;
   }
 
-  const [metrics, benchmarks] = await Promise.all([getTokenMetrics(mint), getTokenBenchmarks(mint)]);
   const { token, canonical_pool: pool } = detail;
   const horizons = metrics.price_change.horizons;
 

@@ -24,20 +24,8 @@ export default function TokenError({
         The API did not answer, or it returned an error. This page is not showing an empty result:
         nothing was invented to replace it.
       </p>
-      <div style={{ display: "flex", gap: 16, marginTop: 24, alignItems: "center" }}>
-        <button
-          type="button"
-          onClick={reset}
-          style={{
-            padding: "10px 16px",
-            background: "var(--text)",
-            color: "#111",
-            border: 0,
-            borderRadius: 6,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
+      <div className={styles.stateActions}>
+        <button type="button" onClick={reset} className={styles.stateButton}>
           Try again
         </button>
         <Link className={styles.back} href="/">
