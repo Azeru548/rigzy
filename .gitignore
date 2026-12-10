@@ -17,3 +17,10 @@ var/
 *.db-wal
 *.db-shm
 .pytest_cache/
+
+# frontend build output and dependencies
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/*.tsbuildinfo
+frontend/.env.local

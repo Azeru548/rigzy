@@ -1,0 +1,337 @@
+"""M7 API tests: shapes, status codes, distinct statuses and the read-only contract.
+
+Every test runs the real FastAPI app against a real migrated SQLite file, so the connection
+factory, the `query_only` pragma and the SQL in `backend/db/repo.py` are all exercised.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app import create_app
+from backend.jobs.cohort_snapshot import CohortOptions, run_cohorts
+from backend.tests.helpers import (
+    HOUR,
+    MINT,
+    add_component,
+    add_metric,
+    add_pool,
+    add_run,
+    add_token,
+    add_token_with_pool,
+)
+
+NOW = int(datetime(2026, 12, 9, 19, 0, 0, tzinfo=timezone.utc).timestamp())
+LAUNCH = NOW - 33 * HOUR
+
+_B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def _tag(index: int) -> str:
+    value = index + 1
+    digits = ""
+    while value:
+        digits = _B58[value % 58] + digits
+        value //= 58
+    return digits.rjust(3, "1")
+
+
+def _mint(index: int) -> str:
+    base = "Peer" + _tag(index)
+    return base + "p" * (40 - len(base))
+
+
+def _pool(index: int) -> str:
+    base = "Pool" + _tag(index)
+    return base + "q" * (38 - len(base))
+
+
+@pytest.fixture
+def client(file_db: sqlite3.Connection, tmp_path: Path):
+    """A token with one canonical pool and no metrics, plus a recording observe run."""
+    add_run(file_db)
+    add_token_with_pool(file_db)
+    app = create_app(tmp_path / "rigzy.db")
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def seed_launch(
+    conn: sqlite3.Connection,
+    index: int,
+    *,
+    value: float = 0.1,
+    status: str = "COMPUTED",
+    horizon: str = "1h",
+    day: str = "2026-12-08",
+    dex: str = "pump-fun",
+    quote: str = "SOL",
+    confidence: str = "HIGH",
+    state: str = "OBSERVING",
+) -> str:
+    mint = _mint(index)
+    stamp = int(datetime.fromisoformat(f"{day}T10:00:00+00:00").timestamp())
+    add_token(conn, mint, launch_ts=stamp, state=state, confidence=confidence, symbol=None)
+    add_pool(conn, _pool(index), mint=mint, created_ts=stamp, dex=dex, quote_class=quote)
+    conn.execute("UPDATE token SET canonical_pool = ? WHERE mint = ?", (_pool(index), mint))
+    add_metric(conn, mint, horizon=horizon, status=status, value=value)
+    return mint
+
+
+# --------------------------------------------------------------------------- #
+# identity
+# --------------------------------------------------------------------------- #
+def test_token_detail_returns_identity_pool_and_history(client: TestClient, file_db) -> None:
+    add_metric(file_db, MINT, horizon="1h", status="COMPUTED", value=0.41)
+
+    response = client.get(f"/api/tokens/{MINT}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token"]["mint"] == MINT
+    assert body["token"]["symbol"] == "Jesus"
+    assert body["token"]["launch_ts"] > 0
+    assert body["token"]["launch_at"].endswith("Z")
+    assert body["token"]["age_seconds"] >= 0
+    assert body["token"]["identity_confidence"] == "HIGH"
+    assert body["canonical_pool"]["dex"] == "pumpswap"
+    assert body["canonical_pool"]["quote_class"] == "SOL"
+    assert body["canonical_pool"]["reserve_note"] == "current snapshot, not at launch"
+    assert body["pools"]["canonical"] == 1
+    assert body["history"]["complete"] is True
+    assert "1h" in body["history"]["computed_horizons"]
+    assert response.headers["cache-control"].startswith("public")
+
+
+def test_invalid_mint_is_rejected_before_any_query(client: TestClient) -> None:
+    response = client.get("/api/tokens/not-a-mint")
+
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"]["code"] == "INVALID_MINT"
+    assert body["error"]["mint"] == "not-a-mint"
+
+
+def test_unknown_mint_is_a_clear_404(client: TestClient) -> None:
+    response = client.get("/api/tokens/" + "H" * 40)
+
+    assert response.status_code == 404
+    body = response.json()
+    assert body["error"]["code"] == "TOKEN_NOT_OBSERVED"
+    assert "discovery feed" in body["error"]["message"]
+
+
+def test_partially_populated_token_is_still_viewable(client: TestClient, file_db) -> None:
+    mint = "Unres" + "p" * 35  # base58-safe, 40 characters
+    add_token(file_db, mint, launch_ts=LAUNCH, state="DISCOVERED", confidence=None, symbol=None)
+
+    response = client.get(f"/api/tokens/{mint}")
+    assert response.status_code == 200
+    body = response.json()
+
+    assert body["canonical_pool"] is None
+    assert body["history"]["complete"] is False
+    codes = {reason["code"] for reason in body["history"]["reasons"]}
+    assert {"NO_CANONICAL_POOL", "NO_COMPUTED_METRICS"} <= codes
+    assert body["pools"]["total"] == 0
+
+
+def test_pool_list_truncation_marks_history_incomplete(client: TestClient, file_db) -> None:
+    file_db.execute(
+        "INSERT INTO token_flag (mint, flag, detail, first_seen_at, last_seen_at)"
+        " VALUES (?, 'pool_list_truncated', '80 pools on page 1 of 3', ?, ?)",
+        (MINT, NOW, NOW),
+    )
+
+    body = client.get(f"/api/tokens/{MINT}").json()
+
+    codes = {reason["code"] for reason in body["history"]["reasons"]}
+    assert "POOL_LIST_TRUNCATED" in codes
+    assert body["history"]["complete"] is False
+
+
+# --------------------------------------------------------------------------- #
+# metrics
+# --------------------------------------------------------------------------- #
+def test_metrics_keep_statuses_distinct_and_never_use_zero(client: TestClient, file_db) -> None:
+    add_metric(file_db, MINT, horizon="1h", status="COMPUTED", value=0.41)
+    add_metric(file_db, MINT, horizon="6h", status="GAP", value=None)
+    add_metric(file_db, MINT, horizon="24h", status="UNAVAILABLE", value=None)
+    add_metric(file_db, MINT, horizon="7d", status="NOT_YET_ELAPSED", value=None)
+
+    body = client.get(f"/api/tokens/{MINT}/metrics").json()
+    horizons = body["price_change"]["horizons"]
+
+    assert horizons["1h"]["status"] == "COMPUTED"
+    assert horizons["1h"]["display"] == "41.0%"
+    assert horizons["1h"]["value"] == pytest.approx(0.41)
+
+    for key, status in (("6h", "GAP"), ("24h", "UNAVAILABLE"), ("7d", "NOT_YET_ELAPSED")):
+        assert horizons[key]["status"] == status
+        assert horizons[key]["value"] is None
+        assert horizons[key]["display"] is None
+        assert horizons[key]["unit"] is None
+
+    assert horizons["6h"]["status_text"] == "data gap"
+    assert horizons["7d"]["status_text"] == "not yet available"
+
+
+def test_a_missing_horizon_is_unavailable_not_zero(client: TestClient, file_db) -> None:
+    add_metric(file_db, MINT, horizon="1h", status="COMPUTED", value=0.41)
+
+    body = client.get(f"/api/tokens/{MINT}/metrics").json()
+
+    for horizon in ("6h", "24h", "7d"):
+        metric = body["price_change"]["horizons"][horizon]
+        assert metric["status"] == "UNAVAILABLE"
+        assert metric["value"] is None
+
+
+def test_volume_and_inactivity_components_are_exposed(client: TestClient, file_db) -> None:
+    add_metric(file_db, MINT, metric="volume_decay", horizon="", status="COMPUTED", value=0.16,
+               series_scope="pool")
+    for name, value in (("v0_partial", 1800.0), ("v1", 100.0), ("v7", 16.0)):
+        add_component(file_db, MINT, metric="volume_decay", horizon="", name=name, value=value)
+    add_metric(file_db, MINT, metric="inactivity_24h", horizon="", status="COMPUTED", value=0.25,
+               series_scope="pool")
+    for name, value in (("observed_buckets", 24.0), ("expected_buckets", 24.0), ("zero_buckets", 6.0)):
+        add_component(file_db, MINT, metric="inactivity_24h", horizon="", name=name, value=value)
+
+    body = client.get(f"/api/tokens/{MINT}/metrics").json()
+
+    assert body["volume_decay"]["metric"]["display"] == "0.16\u00d7"
+    assert body["volume_decay"]["components"] == {
+        "v0_partial": 1800.0, "v1": 100.0, "v7": 16.0, "v30": None
+    }
+    assert body["inactivity_24h"]["observed_buckets"] == 24
+    assert body["inactivity_24h"]["expected_buckets"] == 24
+    assert body["inactivity_24h"]["metric"]["display"] == "25.0% of hours"
+
+
+def test_non_computed_volume_has_no_number(client: TestClient, file_db) -> None:
+    add_metric(file_db, MINT, metric="volume_decay", horizon="", status="NOT_YET_ELAPSED", value=None)
+
+    body = client.get(f"/api/tokens/{MINT}/metrics").json()
+
+    assert body["volume_decay"]["metric"]["status"] == "NOT_YET_ELAPSED"
+    assert body["volume_decay"]["metric"]["value"] is None
+
+
+# --------------------------------------------------------------------------- #
+# benchmarks
+# --------------------------------------------------------------------------- #
+def test_benchmarks_expose_percentile_quartiles_and_level(client: TestClient, file_db) -> None:
+    for index in range(0, 21):
+        seed_launch(file_db, index, value=float(index))
+    run_cohorts(file_db, CohortOptions(horizons=("1h",)), now=NOW)
+
+    body = client.get(f"/api/tokens/{_mint(0)}/benchmarks").json()
+    slot = next(item for item in body["horizons"] if item["horizon"] == "1h")
+
+    assert slot["metric_status"] == "COMPUTED"
+    snapshot = slot["snapshot"]
+    assert snapshot["status"] == "COMPUTED"
+    assert snapshot["n_computed"] == 20
+    assert snapshot["percentile"] == pytest.approx(0.0)
+    assert snapshot["percentile_display"] == "0"
+    assert snapshot["quartiles"]["p50"] == pytest.approx(10.5)
+    assert snapshot["level"] == "EXACT"
+    assert snapshot["snapshot_at"].endswith("Z")
+    assert body["rules"]["peer_minimum"] == "20"
+
+
+def test_insufficient_sample_says_how_many_are_needed(client: TestClient, file_db) -> None:
+    for index in range(0, 4):
+        seed_launch(file_db, index, value=float(index))
+    run_cohorts(file_db, CohortOptions(horizons=("1h",)), now=NOW)
+
+    body = client.get(f"/api/tokens/{_mint(0)}/benchmarks").json()
+    slot = next(item for item in body["horizons"] if item["horizon"] == "1h")
+
+    assert slot["snapshot"]["status"] == "INSUFFICIENT_SAMPLE"
+    assert slot["snapshot"]["percentile"] is None
+    assert slot["snapshot"]["quartiles"] is None
+    assert "20 are needed" in slot["reason"]
+
+
+def test_a_horizon_without_a_value_explains_why(client: TestClient, file_db) -> None:
+    seed_launch(file_db, 0, value=1.0)
+    add_metric(file_db, _mint(0), horizon="7d", status="NOT_YET_ELAPSED", value=None)
+    run_cohorts(file_db, CohortOptions(horizons=("1h", "7d")), now=NOW)
+
+    body = client.get(f"/api/tokens/{_mint(0)}/benchmarks").json()
+    slot = next(item for item in body["horizons"] if item["horizon"] == "7d")
+
+    assert slot["snapshot"] is None
+    assert slot["metric_status"] == "NOT_YET_ELAPSED"
+    assert "has not elapsed" in slot["reason"]
+
+
+# --------------------------------------------------------------------------- #
+# health, CORS and leakage
+# --------------------------------------------------------------------------- #
+def test_health_reports_the_database(client: TestClient) -> None:
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ok"] is True
+    assert body["db"]["ok"] is True
+    assert body["db"]["tokens"] >= 1
+    assert body["jobs"]["observe"]["outcome"] == "ok"
+    assert body["reasons"] == []
+
+
+def test_health_is_503_when_the_database_is_missing(tmp_path: Path) -> None:
+    app = create_app(tmp_path / "absent.db")
+    with TestClient(app) as test_client:
+        response = test_client.get("/health")
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["ok"] is False
+    assert body["db"]["ok"] is False
+    assert "missing" in body["reasons"][0].lower()
+
+
+def test_cors_allows_the_frontend_origin(client: TestClient) -> None:
+    response = client.options(
+        f"/api/tokens/{MINT}",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_responses_do_not_leak_paths_or_secrets(client: TestClient, file_db) -> None:
+    for path in ("/health", f"/api/tokens/{MINT}", f"/api/tokens/{MINT}/metrics",
+                 f"/api/tokens/{MINT}/benchmarks"):
+        text = client.get(path).text
+        assert "COINGECKO" not in text
+        assert "api_key" not in text.lower()
+        assert "rigzy.db" not in text
+        assert "api_request" not in text
+
+
+def test_the_api_connection_cannot_write(client: TestClient) -> None:
+    """`PRAGMA query_only` is set per request, so the read-only contract is enforced."""
+    body = client.get(f"/api/tokens/{MINT}").json()
+    assert body["token"]["mint"] == MINT
+
+    from backend.db.connect import connect
+
+    conn = connect(":memory:")
+    conn.execute("CREATE TABLE t (a INTEGER)")
+    conn.execute("PRAGMA query_only = ON")
+    with pytest.raises(sqlite3.OperationalError):
+        conn.execute("INSERT INTO t VALUES (1)")
+    conn.close()

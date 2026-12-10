@@ -1,0 +1,25 @@
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ok {
+  color: var(--text-2);
+  border-color: #3d3d3d;
+}
+
+.wait {
+  color: var(--warn);
+  border-color: #4a3c22;
+}
+
+.gap {
+  color: var(--neg);
+  border-color: #4a2b28;
+}

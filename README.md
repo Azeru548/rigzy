@@ -2,8 +2,9 @@
 
 Solana token-launch intelligence. This repository contains the Phase 0/1/2 research
 deliverables, the **M0 database foundation**, the **M1 CoinGecko client**, the **M2 discovery
-job**, the **M3 resolution job**, the **M5 observation job with its metric engine** and the **M6
-cohort engine with its benchmark snapshots**. The read API and the UI are not implemented yet.
+job**, the **M3 resolution job**, the **M5 observation job with its metric engine**, the **M6
+cohort engine with its benchmark snapshots** and the **M7 read API with its Next.js frontend**.
+Scheduling, deployment and wallets are out of scope.
 
 ## Status
 
@@ -17,8 +18,10 @@ cohort engine with its benchmark snapshots**. The read API and the UI are not im
 | M2 | `discover` job: new_pools/megafilter/trending, pool upsert, age + major-pair classification | complete |
 | M3 | `resolve` job: `tokens/{mint}/pools` expansion, canonical launch pool, sibling/expansion relations | complete |
 | M5 | `observe` job + metric engine: candle acquisition, price change, volume decay, inactivity | complete |
-| **M6** | **`cohort_snapshot` job + cohort engine: cells, widening ladder, percentile, frozen snapshots** | **complete** |
-| M4, M7–M8 | read API, UI, deploy | not started |
+| M6 | `cohort_snapshot` job + cohort engine: cells, widening ladder, percentile, frozen snapshots | complete |
+| **M7** | **read-only FastAPI API + Next.js frontend: search, analysis, cohort comparison** | **complete** |
+| M4 | read API layer — delivered inside M7 | complete |
+| M8 | scheduler, deployment, soak | not started |
 
 M2 stores raw pool records and the launched mint's first-seen creation time; it does not decide
 the canonical pool (`relation` stays `unknown` until M3), fetch candles or expose a route.
@@ -27,8 +30,15 @@ the canonical pool (`relation` stays `unknown` until M3), fetch candles or expos
 
 ```
 backend/
+  app.py                 M7 FastAPI app: routes, CORS, error shape, /health
+  api/
+    deps.py              per-request read-only connection (PRAGMA query_only)
+    errors.py            one error body for every failure
+    routes_tokens.py     token detail, metrics and benchmarks routes
+    schemas.py           typed response models (pydantic)
   config.py              DB path, pragmas, client defaults
   db/
+    repo.py              every SQL statement the API runs
     schema.sql           migration 0001: 11 tables, 11 indexes, 3 views
     migration_0002_cohort_snapshot.sql   migration 0002: cohort_snapshot (M6)
     connect.py           connection factory (foreign_keys, WAL, synchronous, busy_timeout)
@@ -52,7 +62,13 @@ backend/
     metrics.py           M5 metric engine (pure functions: §7.2, §7.3, §7.4, §7.6)
     cohorts.py           M6 cohort engine (pure: §6.1 keys, ladder, percentile, quantiles)
   tests/                 pytest suite (schema, migrations, client, cache, budget,
-                         discovery, resolution, metrics, observation, cohorts, snapshots)
+                         discovery, resolution, metrics, observation, cohorts, snapshots, api)
+frontend/                Next.js App Router (TypeScript, strict, CSS modules)
+  app/page.tsx           landing and mint search
+  app/token/[mint]/      analysis page, loading and error states
+  components/            SearchForm, MetricTile, StatusBadge, CohortPanel
+  lib/api.ts             typed client, one function per endpoint
+  lib/format.ts          age, timestamps, mint validation, range position
 samples/                 sanitized run reports kept as evidence
 scripts/                 Phase 0/1/2 research harnesses
 pytest.ini
@@ -747,6 +763,88 @@ which is the stored percentile; the stored `p25/p50/p75` reproduce exactly.
   the `cleanup` job (§5.2), which is not part of M6.
 * **Only price change has cells.** Volume decay and inactivity have no cohort vocabulary in §6.1.
 
+## Read API (M7)
+
+`backend/app.py` serves a read-only FastAPI application over the same SQLite file the jobs write.
+It owns no metric logic: every number is the row M5 or M6 persisted. All SQL lives in
+`backend/db/repo.py`, every connection is opened with `PRAGMA query_only = ON`, and there is no
+write route.
+
+```bash
+./.venv/Scripts/python -m backend.app --db var/m2_discovery.db --port 8000
+# interactive schema: http://127.0.0.1:8000/docs
+```
+
+| Route | Returns |
+|---|---|
+| `GET /health` | database reachability, row counts, last job runs, stale flag (503 when unhealthy) |
+| `GET /api/tokens/{mint}` | identity, launch time and age, canonical pool, pools, history completeness, freshness |
+| `GET /api/tokens/{mint}/metrics` | price change 1h/6h/24h/7d, volume decay with components, inactivity, entry price |
+| `GET /api/tokens/{mint}/benchmarks` | per horizon: cohort level, peers, percentile and quartiles, or the reason there is none |
+
+Rules the API keeps:
+
+* **A mint is the only identity.** The path parameter is validated as base58 (32–44 characters);
+  anything else is `422` with `INVALID_MINT` before a query runs.
+* **Unknown mint is a real answer.** `404` with `TOKEN_NOT_OBSERVED` and an explanation, never an
+  empty page and never a fabricated token.
+* **Statuses stay distinct.** `value` and `display` are `null` unless the status is `COMPUTED`, so
+  `GAP`, `NOT_YET_ELAPSED`, `INSUFFICIENT_WINDOW`, `UNAVAILABLE`, `UNDEFINED_BASIS` and
+  `NOT_COMPUTABLE_NO_DAY1_VOLUME` cannot be read as zero. Each carries a `status_text`.
+* **One error body.** Every failure is `{"error": {"code", "message"}}` with the matching status.
+* **No leakage.** No key, no database path and no request-ledger total appears in a response.
+* **CORS.** `CORS_ALLOW_ORIGINS` (comma separated) defaults to `http://localhost:3000` and
+  `http://127.0.0.1:3000`.
+* **Caching.** API reads send `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`, which
+  matches the frontend's `revalidate = 60`.
+
+## Frontend (M7)
+
+Next.js App Router, TypeScript in strict mode, CSS modules, no UI library and no Tailwind.
+Server Components do the fetching, so the browser never holds an API URL with more than public
+read access.
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local        # API_BASE_URL=http://127.0.0.1:8000
+npm run dev                       # http://127.0.0.1:3000
+npm run typecheck                 # tsc --noEmit
+npm run build                     # production build
+```
+
+| Screen | Route | Content |
+|---|---|---|
+| Landing and search | `/` | identity, tagline, one mint input with validation, method, scope |
+| Analysis | `/token/[mint]` | identity, qualification banner, four price tiles, volume and inactivity, cohort panel, coverage table, canonical pool, freshness |
+
+* **Every tile renders the backend status.** A computed value shows its `display`; anything else
+  shows the status text (`not yet available`, `data gap`, `API coverage missing`, …) and no number.
+* **The cohort panel states its level.** Percentile, peer counts, quartiles and the level actually
+  used (`EXACT`, `DROP_DEX`, `DROP_QUOTE`, `WEEK`, `MONTH`), plus a restrained range chart: the band
+  is p25–p75, the line is the median, the marker is this launch.
+* **One chart, no decoration.** No liquidity chart, because no reserve history is collected.
+* **States.** Loading skeleton, `error.tsx` with a retry button for API failures, and a distinct
+  "not observed" page for `404` that never falls back to sample data.
+* **Responsive.** Tiles go from four columns to two to one; the coverage table scrolls horizontally
+  on narrow screens.
+
+Design tokens live in `frontend/app/globals.css`: background `#121212`, surfaces `#1E1E1E`, one
+line colour, white text, and green/red only for a signed price move.
+
+### M7 verification
+
+* `backend/tests/test_api.py` — 17 tests: valid token, invalid mint (422), unknown mint (404),
+  partially populated token, truncated pool list, distinct metric statuses, missing horizon,
+  volume and inactivity components, computed and insufficient benchmarks, a horizon without a
+  value, health 200 and 503, CORS, no path or secret leakage, and the query-only connection.
+* Full suite: **358 passed**.
+* `npm run typecheck` and `npm run build` both exit 0.
+* Live check on `var/m2_discovery.db`: the token page renders measured values, `not yet available`
+  for 7d and an `INSUFFICIENT_SAMPLE` message for 6h instead of any number.
+* `samples/m7-implementation-report.md` holds the evidence and the list of what was not visually
+  reviewed.
+
 ## Invariants
 
 CHECK, PRIMARY KEY and FOREIGN KEY enforce what SQL can express. `backend/db/invariants.py`
@@ -786,4 +884,5 @@ if and only if the status is `COMPUTED`, and forbid every quartile otherwise.
 
 ## Not in this milestone
 
-API routes (M4/M7), frontend (M7), deployment and soak (M8).
+Scheduling and automated ingestion, deployment and soak (M8), wallets, trading and any
+generated prediction.

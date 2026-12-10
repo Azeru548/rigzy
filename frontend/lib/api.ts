@@ -1,0 +1,266 @@
+/**
+ * Typed client for the Rigzy read API.
+ *
+ * Every response object mirrors `backend/api/schemas.py`. A metric keeps `status` next to
+ * `value`, and `value` is `null` whenever the status is not `COMPUTED` — the type makes it
+ * impossible to render a missing measurement as zero by accident.
+ */
+
+export type MetricStatus =
+  | "COMPUTED"
+  | "NOT_YET_ELAPSED"
+  | "INSUFFICIENT_WINDOW"
+  | "GAP"
+  | "UNAVAILABLE"
+  | "UNDEFINED_BASIS"
+  | "NOT_COMPUTABLE_NO_DAY1_VOLUME";
+
+export type BenchmarkStatus = "COMPUTED" | "INSUFFICIENT_SAMPLE" | "ACCUMULATING";
+
+export type CohortLevel = "EXACT" | "DROP_DEX" | "DROP_QUOTE" | "WEEK" | "MONTH";
+
+export interface Flag {
+  flag: string;
+  detail: string | null;
+  first_seen_at: string | null;
+  last_seen_at: string | null;
+}
+
+export interface TokenIdentity {
+  mint: string;
+  symbol: string | null;
+  name: string | null;
+  launch_ts: number;
+  launch_at: string;
+  launch_day: string;
+  age_seconds: number;
+  age_bucket: string;
+  state: string;
+  identity_confidence: string | null;
+  observation_count: number;
+  last_observed_at: string | null;
+  flags: Flag[];
+}
+
+export interface CanonicalPool {
+  address: string;
+  dex: string;
+  quote_class: string;
+  quote_symbol: string | null;
+  created_ts: number;
+  created_at: string;
+  reserve_usd_current: number | null;
+  reserve_usd_at: string | null;
+  reserve_note: string;
+}
+
+export interface PoolBreakdown {
+  canonical: number;
+  sibling: number;
+  expansion: number;
+  excluded: number;
+  unknown: number;
+  total: number;
+}
+
+export interface HistoryReason {
+  code: string;
+  detail: string;
+}
+
+export interface HistoryCompleteness {
+  complete: boolean;
+  reasons: HistoryReason[];
+  computed_horizons: string[];
+  missing_horizons: string[];
+}
+
+export interface RunInfo {
+  run_id: string;
+  outcome: string;
+  finished_at: string | null;
+  age_seconds: number | null;
+}
+
+export interface Freshness {
+  last_observed_at: string | null;
+  last_observe: RunInfo | null;
+}
+
+export interface TokenDetail {
+  token: TokenIdentity;
+  canonical_pool: CanonicalPool | null;
+  pools: PoolBreakdown;
+  history: HistoryCompleteness;
+  freshness: Freshness;
+}
+
+export type Metric =
+  | {
+      status: "COMPUTED";
+      status_text: string;
+      value: number;
+      unit: string;
+      display: string;
+      series_scope: string | null;
+      bucket_ts: number | null;
+      bucket_at: string | null;
+      retrieved_at: string | null;
+      computed_at: string | null;
+      note: string | null;
+    }
+  | {
+      status: Exclude<MetricStatus, "COMPUTED">;
+      status_text: string;
+      value: null;
+      unit: null;
+      display: null;
+      series_scope: string | null;
+      bucket_ts: number | null;
+      bucket_at: string | null;
+      retrieved_at: string | null;
+      computed_at: string | null;
+      note: string | null;
+    };
+
+export interface EntryPoint {
+  value: number;
+  bucket_ts: number | null;
+  bucket_at: string | null;
+}
+
+export interface TokenMetrics {
+  mint: string;
+  price_change: {
+    entry: EntryPoint | null;
+    horizons: Record<string, Metric>;
+  };
+  volume_decay: {
+    metric: Metric;
+    components: Record<string, number | null>;
+  };
+  inactivity_24h: {
+    metric: Metric;
+    observed_buckets: number | null;
+    expected_buckets: number | null;
+    zero_buckets: number | null;
+  };
+  freshness: Freshness;
+  computed_at: string | null;
+}
+
+export interface Quartiles {
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+  p90: number | null;
+  min: number | null;
+  max: number | null;
+}
+
+export interface Benchmark {
+  status: BenchmarkStatus;
+  percentile: number | null;
+  percentile_display: string | null;
+  n_peers: number;
+  n_computed: number;
+  peers_required: number;
+  level: CohortLevel;
+  cell_key: string;
+  window_start: string | null;
+  window_end: string | null;
+  subject_value: number | null;
+  subject_display: string | null;
+  quartiles: Quartiles | null;
+  excluded_by_status: Record<string, number>;
+  age_bucket: string;
+  snapshot_at: string;
+  computed_at: string | null;
+}
+
+export interface BenchmarkSlot {
+  horizon: string;
+  metric_status: string;
+  snapshot: Benchmark | null;
+  reason: string | null;
+}
+
+export interface Benchmarks {
+  mint: string;
+  snapshot_at: string | null;
+  horizons: BenchmarkSlot[];
+  rules: Record<string, string>;
+}
+
+export interface Health {
+  ok: boolean;
+  version: string;
+  db: { ok: boolean; tokens: number; metrics: number; snapshots: number; size_mb: number };
+  jobs: Record<string, RunInfo>;
+  stale: boolean;
+  reasons: string[];
+  generated_at: string;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly mint: string | null;
+
+  constructor(status: number, code: string, message: string, mint: string | null = null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.mint = mint;
+  }
+}
+
+export const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
+
+async function getJson<T>(path: string): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      headers: { accept: "application/json" },
+      next: { revalidate: 60 },
+    });
+  } catch {
+    throw new ApiError(503, "API_UNREACHABLE", "The Rigzy API could not be reached.");
+  }
+
+  if (!response.ok) {
+    let code = "API_ERROR";
+    let message = `The API answered ${response.status}.`;
+    let mint: string | null = null;
+    try {
+      const body = (await response.json()) as {
+        error?: { code?: string; message?: string; mint?: string };
+      };
+      code = body.error?.code ?? code;
+      message = body.error?.message ?? message;
+      mint = body.error?.mint ?? null;
+    } catch {
+      // A non-JSON error body keeps the generic message.
+    }
+    throw new ApiError(response.status, code, message, mint);
+  }
+
+  return (await response.json()) as T;
+}
+
+export function getToken(mint: string): Promise<TokenDetail> {
+  return getJson<TokenDetail>(`/api/tokens/${mint}`);
+}
+
+export function getTokenMetrics(mint: string): Promise<TokenMetrics> {
+  return getJson<TokenMetrics>(`/api/tokens/${mint}/metrics`);
+}
+
+export function getTokenBenchmarks(mint: string): Promise<Benchmarks> {
+  return getJson<Benchmarks>(`/api/tokens/${mint}/benchmarks`);
+}
+
+export function getHealth(): Promise<Health> {
+  return getJson<Health>("/health");
+}
