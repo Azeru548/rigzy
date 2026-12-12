@@ -5,7 +5,6 @@ export default function LoadingToken() {
     <main className={`shell ${styles.page}`} aria-busy="true" aria-live="polite">
       <p className={styles.back}>← Rigzy</p>
       <div className={styles.identity}>
-        <p className="eyebrow">Reading the database</p>
         <h1 className={styles.symbol}>Loading launch…</h1>
         <p className={styles.name}>
           Values and statuses come from persisted candles. Nothing is estimated while this page loads.
@@ -17,9 +16,8 @@ export default function LoadingToken() {
             key={index}
             style={{
               height: 148,
-              background: "var(--surface)",
-              border: "1px solid var(--line)",
-              borderRadius: 6,
+              background: "var(--surface-soft)",
+              borderRadius: 8,
             }}
           />
         ))}

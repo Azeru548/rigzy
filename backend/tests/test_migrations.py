@@ -20,7 +20,13 @@ from backend.db.migrations import (
     split_statements,
     user_version,
 )
-from backend.tests.helpers import add_run, add_token_with_pool
+from backend.tests.helpers import (
+    LAUNCH_TS,
+    add_component,
+    add_metric,
+    add_run,
+    add_token_with_pool,
+)
 
 
 def _bad_migration(version: int = 2) -> Migration:
@@ -51,12 +57,17 @@ def test_ledger_records_name_and_timestamp(empty_db: sqlite3.Connection) -> None
     ).fetchone()
     assert (row["version"], row["name"]) == (1, "initial_schema")
     assert isinstance(row["applied_at"], int) and row["applied_at"] > 0
-    assert applied_versions(empty_db) == {1: "initial_schema", 2: "cohort_snapshot"}
+    assert applied_versions(empty_db) == {
+        1: "initial_schema",
+        2: "cohort_snapshot",
+        3: "candle_metrics",
+        4: "forward_observations",
+    }
 
 
 def test_user_version_tracks_the_ledger(empty_db: sqlite3.Connection) -> None:
     migrate(empty_db)
-    assert user_version(empty_db) == schema_version(empty_db) == 2
+    assert user_version(empty_db) == schema_version(empty_db) == 4
 
 
 def test_repeated_initialization_is_idempotent(file_db: sqlite3.Connection, tmp_path: Path) -> None:
@@ -68,9 +79,9 @@ def test_repeated_initialization_is_idempotent(file_db: sqlite3.Connection, tmp_
     file_db.close()
     again = init_db(tmp_path / "rigzy.db")
     try:
-        assert schema_version(again) == 2
+        assert schema_version(again) == 4
         assert again.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] == before_objects
-        assert again.execute("SELECT count(*) FROM schema_migration").fetchone()[0] == 2
+        assert again.execute("SELECT count(*) FROM schema_migration").fetchone()[0] == 4
         assert again.execute("SELECT count(*) FROM token").fetchone()[0] == 1
         assert migrate(again) == []
     finally:
@@ -113,14 +124,86 @@ def test_refuses_a_renamed_applied_migration(db: sqlite3.Connection, monkeypatch
 
 def test_detects_gaps_in_the_ledger(db: sqlite3.Connection, monkeypatch) -> None:
     known = load_migrations()
-    third = Migration(3, "extra_table", "CREATE TABLE extra (a INTEGER);")
-    monkeypatch.setattr(migrations_mod, "load_migrations", lambda: (*known, third))
+    fifth = Migration(5, "extra_table", "CREATE TABLE extra (a INTEGER);")
+    monkeypatch.setattr(migrations_mod, "load_migrations", lambda: (*known, fifth))
     migrate(db)
-    assert schema_version(db) == 3
+    assert schema_version(db) == 5
 
     db.execute("DELETE FROM schema_migration WHERE version = 1")
     with pytest.raises(MigrationError, match="gaps"):
         schema_version(db)
+
+
+def test_migration_3_preserves_rows_and_widens_only_the_enumerations(
+    empty_db: sqlite3.Connection, monkeypatch
+) -> None:
+    """The P1 rebuild must keep every verdict and component, and add no new rule."""
+    known = load_migrations()
+    monkeypatch.setattr(migrations_mod, "load_migrations", lambda: known[:2])
+    migrate(empty_db)
+    assert schema_version(empty_db) == 2
+
+    add_run(empty_db)
+    add_token_with_pool(empty_db)
+    add_metric(empty_db, value=0.41)
+    add_component(empty_db, name="entry", value=1e-6)
+    add_component(empty_db, name="observed_buckets", value=24.0)
+
+    monkeypatch.setattr(migrations_mod, "load_migrations", lambda: known[:3])
+    assert migrate(empty_db) == [3]
+
+    metric = empty_db.execute(
+        "SELECT status, value, bucket_ts FROM metric WHERE metric = 'price_change'"
+    ).fetchone()
+    assert tuple(metric) == ("COMPUTED", 0.41, metric[2])
+    assert empty_db.execute("SELECT count(*) FROM metric_component").fetchone()[0] == 2
+
+    # The views survive the rebuild and still serve the launch summary.
+    row = empty_db.execute("SELECT s_1h, v_1h FROM v_launch_summary").fetchone()
+    assert tuple(row) == ("COMPUTED", 0.41)
+
+    # The new names are accepted; the old rules still reject anything outside the lists.
+    empty_db.execute(
+        "INSERT INTO metric (mint, metric, horizon, status, value, bucket_ts, computed_at)"
+        " SELECT mint, 'max_drawdown', '', 'COMPUTED', -0.5, ?, ? FROM token"
+        " LIMIT 1",
+        (LAUNCH_TS, LAUNCH_TS),
+    )
+    empty_db.execute(
+        "INSERT INTO metric_component (mint, metric, horizon, name, value)"
+        " SELECT mint, 'max_drawdown', '', 'peak', 2.0 FROM metric"
+        " WHERE metric = 'max_drawdown'"
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        empty_db.execute(
+            "INSERT INTO metric (mint, metric, horizon, status, computed_at)"
+            " SELECT mint, 'liquidity_retention', '', 'UNAVAILABLE', ? FROM token LIMIT 1",
+            (LAUNCH_TS,),
+        )
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        empty_db.execute(
+            "INSERT INTO metric (mint, metric, horizon, status, computed_at)"
+            " SELECT mint, 'volatility', '1h', 'UNAVAILABLE', ? FROM token LIMIT 1",
+            (LAUNCH_TS,),
+        )
+
+    # The component foreign key still cascades from the metric row.
+    empty_db.execute("DELETE FROM metric WHERE metric = 'max_drawdown'")
+    assert (
+        empty_db.execute(
+            "SELECT count(*) FROM metric_component WHERE metric = 'max_drawdown'"
+        ).fetchone()[0]
+        == 0
+    )
+
+
+def test_migration_3_leaves_the_schema_matching_the_data_model(db: sqlite3.Connection) -> None:
+    """A renamed table would carry quoted SQL and break the line-for-line comparison."""
+    sql = db.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'metric'"
+    ).fetchone()[0]
+    assert '"metric"' not in sql
+    assert "intraday_range" in sql and "time_to_peak" in sql
 
 
 def test_split_statements_handles_semicolons_inside_literals() -> None:

@@ -87,12 +87,124 @@ export interface Freshness {
   last_observe: RunInfo | null;
 }
 
+export interface FlowWindow {
+  window: string;
+  observed_ts: number;
+  observed_at: string;
+  buys: number | null;
+  sells: number | null;
+  buyers: number | null;
+  sellers: number | null;
+  unique_traders: number | null;
+  buy_share: number | null;
+  volume_usd: number | null;
+  fdv_usd: number | null;
+  market_cap_usd: number | null;
+  base_price_usd: number | null;
+  source: string;
+  retrieved_at: string | null;
+}
+
+export interface FlowReserve {
+  observations: number;
+  first_observed_at: string | null;
+  last_observed_at: string | null;
+  first_reserve_usd: number | null;
+  last_reserve_usd: number | null;
+  change_usd: number | null;
+  change_ratio: number | null;
+  coverage_note: string;
+}
+
+export interface FlowBlock {
+  pool_address: string;
+  available: boolean;
+  observed_at: string | null;
+  observations: number;
+  first_observed_at: string | null;
+  last_observed_at: string | null;
+  windows: Record<string, FlowWindow>;
+  reserve: FlowReserve | null;
+  note: string;
+}
+
+export interface CrossPoolShare {
+  address: string;
+  dex: string | null;
+  relation: string | null;
+  is_canonical: boolean;
+  volume_usd: number | null;
+  volume_share: number | null;
+  buys: number | null;
+  sells: number | null;
+  buy_share: number | null;
+}
+
+export interface CrossPoolCanonical {
+  address: string;
+  dex: string | null;
+  volume_usd: number | null;
+  buys: number | null;
+  sells: number | null;
+  buy_share: number | null;
+  share_of_total: number | null;
+}
+
+export interface CrossPoolPeriod {
+  period_start: string;
+  observed_ts: number;
+  observed_at: string;
+  volume_usd: number | null;
+  buys: number | null;
+  sells: number | null;
+  pools_observed: number;
+  volume_change_usd: number | null;
+  volume_change_ratio: number | null;
+}
+
+export interface CrossPoolWindow {
+  window: string;
+  observed_ts: number;
+  observed_at: string;
+  period_start: string;
+  period_seconds: number;
+  volume_usd: number | null;
+  buys: number | null;
+  sells: number | null;
+  buy_share: number | null;
+  pools_observed: number;
+  pools_total: number;
+  complete: boolean;
+  partial: boolean;
+  pools_missing_volume: number;
+  largest_pool_address: string | null;
+  largest_pool_share: number | null;
+  canonical: CrossPoolCanonical | null;
+  pools: CrossPoolShare[];
+  pools_truncated: boolean;
+  history: CrossPoolPeriod[];
+  coverage_note: string;
+}
+
+export interface CrossPoolBlock {
+  available: boolean;
+  canonical_pool: string | null;
+  pools_total: number;
+  pools_with_observations: number;
+  observed_at: string | null;
+  period_seconds: number;
+  windows: Record<string, CrossPoolWindow>;
+  note: string;
+}
+
 export interface TokenDetail {
   token: TokenIdentity;
   canonical_pool: CanonicalPool | null;
   pools: PoolBreakdown;
   history: HistoryCompleteness;
   freshness: Freshness;
+  flow: FlowBlock | null;
+  cross_pool: CrossPoolBlock | null;
 }
 
 export type Metric =
@@ -129,6 +241,35 @@ export interface EntryPoint {
   bucket_at: string | null;
 }
 
+export interface CandleMetricBlock {
+  metric: Metric;
+  observed_buckets: number | null;
+  expected_buckets: number | null;
+}
+
+export interface IntradayRangeBlock extends CandleMetricBlock {
+  entry: number | null;
+  high: number | null;
+  low: number | null;
+}
+
+export interface VolatilityBlock extends CandleMetricBlock {
+  returns: number | null;
+  mean_return: number | null;
+}
+
+export interface DrawdownBlock extends CandleMetricBlock {
+  peak: number | null;
+  trough: number | null;
+  peak_at: string | null;
+  trough_at: string | null;
+}
+
+export interface TimeToPeakBlock extends CandleMetricBlock {
+  peak: number | null;
+  peak_at: string | null;
+}
+
 export interface TokenMetrics {
   mint: string;
   price_change: {
@@ -145,6 +286,10 @@ export interface TokenMetrics {
     expected_buckets: number | null;
     zero_buckets: number | null;
   };
+  intraday_range: IntradayRangeBlock;
+  volatility: VolatilityBlock;
+  max_drawdown: DrawdownBlock;
+  time_to_peak: TimeToPeakBlock;
   freshness: Freshness;
   computed_at: string | null;
 }

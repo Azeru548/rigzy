@@ -148,7 +148,7 @@ def _candles(conn) -> int:
 # --------------------------------------------------------------------------- #
 # happy path
 # --------------------------------------------------------------------------- #
-def test_happy_path_writes_six_metrics_and_moves_the_token_to_observing(db):
+def test_happy_path_writes_ten_metrics_and_moves_the_token_to_observing(db):
     mint, _pool = add_token_with_pool(db, state="RESOLVED", launch_ts=LAUNCH)
     feeds = Feeds()
     result = _run(db, feeds, ObserveOptions(mints=(mint,)))
@@ -165,6 +165,10 @@ def test_happy_path_writes_six_metrics_and_moves_the_token_to_observing(db):
         ("price_change", "7d"),
         ("volume_decay", ""),
         ("inactivity_24h", ""),
+        ("intraday_range", ""),
+        ("volatility", ""),
+        ("max_drawdown", ""),
+        ("time_to_peak", ""),
     }
     for horizon in ("1h", "6h", "24h"):
         row = rows[("price_change", horizon)]
@@ -178,6 +182,14 @@ def test_happy_path_writes_six_metrics_and_moves_the_token_to_observing(db):
     assert rows[("inactivity_24h", "")]["status"] == "COMPUTED"
     assert rows[("inactivity_24h", "")]["value"] == pytest.approx(0.0)
     assert rows[("inactivity_24h", "")]["series_scope"] == "pool"
+
+    # P1 metrics come from the token series (no mismatch in this feed) and are closed-bucket
+    # measurements, so the still-forming bucket can never move them.
+    assert rows[("intraday_range", "")]["status"] == "COMPUTED"
+    assert rows[("intraday_range", "")]["series_scope"] == "token"
+    assert rows[("volatility", "")]["status"] == "COMPUTED"
+    assert rows[("max_drawdown", "")]["value"] == pytest.approx(0.0)
+    assert rows[("time_to_peak", "")]["value"] is not None
 
     token = db.execute("SELECT * FROM token WHERE mint = ?", (mint,)).fetchone()
     assert token["state"] == "OBSERVING"
@@ -193,8 +205,8 @@ def test_happy_path_counts_every_status_for_the_report(db):
     statuses = result.counters["statuses"]
     assert statuses["price_change:1h"] == {"COMPUTED": 1}
     assert statuses["price_change:7d"] == {"NOT_YET_ELAPSED": 1}
-    assert result.counters["metrics_written"] == 6
-    assert result.counters["metrics_computed"] == 4
+    assert result.counters["metrics_written"] == 10
+    assert result.counters["metrics_computed"] == 8
 
     report = result.to_report()
     assert report["run_id"] == result.run_id
@@ -217,7 +229,7 @@ def test_rerun_is_idempotent_and_reuses_the_cache(db):
     assert _candles(db) == candles_after_first
     assert second.counters["candles_inserted"] == 0
     assert second.counters["cache_hits"] == 3
-    assert len(_metrics(db, mint)) == 6
+    assert len(_metrics(db, mint)) == 10
     token = db.execute("SELECT observation_count FROM token WHERE mint = ?", (mint,)).fetchone()
     assert token["observation_count"] == 2
 

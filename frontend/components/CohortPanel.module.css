@@ -1,19 +1,13 @@
 .panel {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-top: 1px solid var(--line);
 }
 
 .row {
   display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 24px;
-  padding: 20px 22px;
-  border-top: 1px solid var(--line);
-}
-
-.row:first-child {
-  border-top: 0;
+  grid-template-columns: 110px 1fr;
+  gap: 28px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .rowHead {
@@ -26,166 +20,123 @@
 .horizon {
   font-family: var(--font-mono);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .scoreRow {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px 32px;
+  gap: 12px 36px;
 }
 
 .percentile {
-  font-size: 40px;
+  font-size: 36px;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
 .percentileUnit {
   margin-left: 8px;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
 }
 
 .quartiles {
   display: flex;
-  gap: 24px;
+  gap: 26px;
   margin: 0;
 }
 
-.quartiles div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+.quartiles div { display: flex; flex-direction: column; gap: 2px; }
 
 .quartiles dt {
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.quartiles dd {
-  margin: 0;
-  font-size: 13px;
-}
+.quartiles dd { margin: 0; font-size: 14px; color: var(--ink); }
 
-.chart {
-  margin-top: 18px;
-  max-width: 520px;
-}
+.chart { margin-top: 20px; max-width: 560px; }
 
 .axis {
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .track {
   position: relative;
-  height: 18px;
-  background: #171717;
-  border: 1px solid var(--line);
-  border-radius: 3px;
+  height: 8px;
+  background: var(--line);
+  border-radius: 999px;
 }
 
 .band {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  background: #333333;
-  border-radius: 2px;
+  top: 0;
+  bottom: 0;
+  background: #9ca3af;
+  border-radius: 999px;
 }
 
 .mid {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: #5e5e5e;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--muted);
 }
 
 .marker {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--text);
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--ink);
+  border-radius: 999px;
 }
 
-.legend {
-  margin-top: 8px;
-  font-size: 11.5px;
-  color: var(--muted);
-}
+.legend { margin-top: 10px; font-size: 13px; color: var(--muted); }
 
-.reason {
-  font-size: 14px;
-  color: var(--text-2);
-  max-width: 62ch;
-}
+.reason { font-size: 15px; color: var(--ink-2); max-width: 62ch; }
 
 .progress {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  max-width: 420px;
+  gap: 14px;
+  margin-top: 14px;
+  max-width: 440px;
 }
 
 .progressTrack {
   flex: 1;
   height: 6px;
-  background: #171717;
-  border: 1px solid var(--line);
-  border-radius: 3px;
+  background: var(--line);
+  border-radius: 999px;
   overflow: hidden;
 }
 
-.progressFill {
-  height: 100%;
-  background: #4d4d4d;
-}
+.progressFill { height: 100%; background: var(--ink); }
 
-.progressLabel {
-  font-size: 11.5px;
-  color: var(--muted);
-  white-space: nowrap;
-}
+.progressLabel { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
-.meta {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--muted);
-  max-width: 70ch;
-}
+.meta { margin-top: 10px; font-size: 13px; color: var(--muted); max-width: 72ch; }
 
 @media (max-width: 640px) {
-  .row {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 18px 16px;
-  }
-
-  .rowHead {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .percentile {
-    font-size: 32px;
-  }
-
-  .quartiles {
-    gap: 16px;
-  }
+  .row { grid-template-columns: 1fr; gap: 14px; padding: 24px 0; }
+  .rowHead { flex-direction: row; align-items: center; justify-content: space-between; }
+  .percentile { font-size: 30px; }
+  .quartiles { gap: 18px; }
 }

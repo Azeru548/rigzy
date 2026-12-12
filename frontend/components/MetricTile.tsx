@@ -10,9 +10,11 @@ interface MetricTileProps {
   /** "movement" colours a computed value by sign; "neutral" never does. */
   tone?: "movement" | "neutral";
   detail?: string;
+  /** The one ivory reversed plate on the rack. */
+  reversed?: boolean;
 }
 
-export function MetricTile({ label, metric, tone = "movement", detail }: MetricTileProps) {
+export function MetricTile({ label, metric, tone = "movement", detail, reversed = false }: MetricTileProps) {
   const computed = metric.status === "COMPUTED";
   const valueClass =
     !computed || tone === "neutral"
@@ -24,13 +26,13 @@ export function MetricTile({ label, metric, tone = "movement", detail }: MetricT
           : styles.neutralValue;
 
   return (
-    <div className={styles.tile}>
+    <div className={`${styles.tile} ${reversed ? styles.reversed : ""}`}>
       <div className={styles.head}>
         <span className={styles.label}>{label}</span>
-        <StatusBadge status={metric.status} />
+        <StatusBadge status={metric.status} onIvory={reversed} />
       </div>
 
-      <div className={`mono ${styles.value} ${valueClass}`}>
+      <div className={`mono ${styles.value} ${computed ? "" : styles.valueStatus} ${valueClass}`}>
         {computed ? metric.display : metric.status_text}
       </div>
 

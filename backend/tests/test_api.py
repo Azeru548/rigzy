@@ -214,6 +214,70 @@ def test_volume_and_inactivity_components_are_exposed(client: TestClient, file_d
     assert body["inactivity_24h"]["metric"]["display"] == "25.0% of hours"
 
 
+def test_candle_metrics_are_exposed_with_their_coverage(client: TestClient, file_db) -> None:
+    add_metric(file_db, MINT, metric="intraday_range", horizon="", value=0.35)
+    for name, value in (
+        ("entry", 1e-6),
+        ("high", 2e-6),
+        ("low", 1.5e-6),
+        ("observed_buckets", 24.0),
+        ("expected_buckets", 24.0),
+    ):
+        add_component(file_db, MINT, metric="intraday_range", horizon="", name=name, value=value)
+
+    add_metric(file_db, MINT, metric="volatility", horizon="", value=0.0123)
+    add_component(file_db, MINT, metric="volatility", horizon="", name="returns", value=23.0)
+    add_component(file_db, MINT, metric="volatility", horizon="", name="mean_return", value=0.001)
+
+    add_metric(file_db, MINT, metric="max_drawdown", horizon="", value=-0.75)
+    add_component(file_db, MINT, metric="max_drawdown", horizon="", name="peak", value=4.0)
+    add_component(file_db, MINT, metric="max_drawdown", horizon="", name="trough", value=1.0)
+
+    add_metric(file_db, MINT, metric="time_to_peak", horizon="", value=7200.0)
+    add_component(file_db, MINT, metric="time_to_peak", horizon="", name="peak", value=3.0)
+
+    body = client.get(f"/api/tokens/{MINT}/metrics").json()
+
+    assert body["intraday_range"]["metric"]["display"] == "35.0%"
+    assert body["intraday_range"]["entry"] == pytest.approx(1e-6)
+    assert body["intraday_range"]["high"] == pytest.approx(2e-6)
+    assert body["intraday_range"]["observed_buckets"] == 24
+
+    assert body["volatility"]["metric"]["display"] == "1.23%/h"
+    assert body["volatility"]["returns"] == 23
+    assert body["volatility"]["mean_return"] == pytest.approx(0.001)
+
+    assert body["max_drawdown"]["metric"]["display"] == "-75.0%"
+    assert body["max_drawdown"]["peak"] == pytest.approx(4.0)
+    assert body["max_drawdown"]["trough"] == pytest.approx(1.0)
+
+    assert body["time_to_peak"]["metric"]["unit"] == "seconds"
+    assert body["time_to_peak"]["metric"]["display"] == "2h 00m"
+    assert body["time_to_peak"]["peak"] == pytest.approx(3.0)
+
+
+@pytest.mark.parametrize(
+    "metric,status",
+    [
+        ("intraday_range", "NOT_YET_ELAPSED"),
+        ("volatility", "GAP"),
+        ("max_drawdown", "INSUFFICIENT_WINDOW"),
+        ("time_to_peak", "UNAVAILABLE"),
+    ],
+)
+def test_non_computed_candle_metric_keeps_its_status_and_hides_the_number(
+    client: TestClient, file_db, metric: str, status: str
+) -> None:
+    add_metric(file_db, MINT, metric=metric, horizon="", status=status, value=None)
+
+    body = client.get(f"/api/tokens/{MINT}/metrics").json()
+
+    block = body[metric]["metric"]
+    assert block["status"] == status
+    assert block["value"] is None
+    assert block["display"] is None
+
+
 def test_non_computed_volume_has_no_number(client: TestClient, file_db) -> None:
     add_metric(file_db, MINT, metric="volume_decay", horizon="", status="NOT_YET_ELAPSED", value=None)
 

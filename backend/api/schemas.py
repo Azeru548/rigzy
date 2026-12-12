@@ -103,12 +103,152 @@ class Freshness(BaseModel):
     last_observe: RunInfo | None = None
 
 
+class FlowWindow(BaseModel):
+    """One rolling window as the source reported it at ``observed_at``.
+
+    ``buys``/``sells`` are counts inside the window, never a launch-window statistic, and
+    ``buy_share`` is undefined (``None``) when both counts are absent or both are zero.
+    """
+
+    window: str
+    observed_ts: int
+    observed_at: str
+    buys: int | None = None
+    sells: int | None = None
+    buyers: int | None = None
+    sellers: int | None = None
+    unique_traders: int | None = None
+    buy_share: float | None = None
+    volume_usd: float | None = None
+    fdv_usd: float | None = None
+    market_cap_usd: float | None = None
+    base_price_usd: float | None = None
+    source: str
+    retrieved_at: str | None = None
+
+
+class FlowReserve(BaseModel):
+    """Reserve change between the first and latest stored observation of one pool.
+
+    It describes only the period Rigzy has watched: no value before collection began exists, and
+    ``observations < 2`` means no change can be formed yet.
+    """
+
+    observations: int
+    first_observed_at: str | None = None
+    last_observed_at: str | None = None
+    first_reserve_usd: float | None = None
+    last_reserve_usd: float | None = None
+    change_usd: float | None = None
+    change_ratio: float | None = None
+    coverage_note: str = "change since the first stored observation; no earlier value exists"
+
+
+class FlowBlock(BaseModel):
+    """Forward-only trading flow. Absent windows are absent because no body reported them."""
+
+    pool_address: str
+    available: bool
+    observed_at: str | None = None
+    observations: int = 0
+    first_observed_at: str | None = None
+    last_observed_at: str | None = None
+    windows: dict[str, FlowWindow] = Field(default_factory=dict)
+    reserve: FlowReserve | None = None
+    note: str = "rolling windows as reported by the feed; not individual trades"
+
+
+class CrossPoolShare(BaseModel):
+    """One pool's contribution to a cross-pool window in one observation period."""
+
+    address: str
+    dex: str | None = None
+    relation: str | None = None
+    is_canonical: bool = False
+    volume_usd: float | None = None
+    volume_share: float | None = None
+    buys: int | None = None
+    sells: int | None = None
+    buy_share: float | None = None
+
+
+class CrossPoolCanonical(BaseModel):
+    """The launch pool alone, never added to a cross-pool total."""
+
+    address: str
+    dex: str | None = None
+    volume_usd: float | None = None
+    buys: int | None = None
+    sells: int | None = None
+    buy_share: float | None = None
+    share_of_total: float | None = None
+
+
+class CrossPoolPeriod(BaseModel):
+    """One observation period of a window, for change over time."""
+
+    period_start: str
+    observed_ts: int
+    observed_at: str
+    volume_usd: float | None = None
+    buys: int | None = None
+    sells: int | None = None
+    pools_observed: int = 0
+    volume_change_usd: float | None = None
+    volume_change_ratio: float | None = None
+
+
+class CrossPoolWindow(BaseModel):
+    """One rolling window summed across pools at one compatible observation period.
+
+    ``volume_usd`` is ``None`` when an observed pool had no value, so a partial sum is never
+    shown as a total. ``complete`` is false when a known pool of the mint did not contribute.
+    """
+
+    window: str
+    observed_ts: int
+    observed_at: str
+    period_start: str
+    period_seconds: int
+    volume_usd: float | None = None
+    buys: int | None = None
+    sells: int | None = None
+    buy_share: float | None = None
+    pools_observed: int = 0
+    pools_total: int = 0
+    complete: bool = False
+    partial: bool = False
+    pools_missing_volume: int = 0
+    largest_pool_address: str | None = None
+    largest_pool_share: float | None = None
+    canonical: CrossPoolCanonical | None = None
+    pools: list[CrossPoolShare] = Field(default_factory=list)
+    pools_truncated: bool = False
+    history: list[CrossPoolPeriod] = Field(default_factory=list)
+    coverage_note: str = ""
+
+
+class CrossPoolBlock(BaseModel):
+    """Cross-pool activity of one mint, aggregated from stored forward observations."""
+
+    available: bool
+    canonical_pool: str | None = None
+    pools_total: int = 0
+    pools_with_observations: int = 0
+    observed_at: str | None = None
+    period_seconds: int
+    windows: dict[str, CrossPoolWindow] = Field(default_factory=dict)
+    note: str = ""
+
+
 class TokenDetailResponse(BaseModel):
     token: TokenIdentity
     canonical_pool: CanonicalPool | None = None
     pools: PoolBreakdown
     history: HistoryCompleteness
     freshness: Freshness
+    flow: FlowBlock | None = None
+    cross_pool: CrossPoolBlock | None = None
 
 
 class Metric(BaseModel):
@@ -148,11 +288,50 @@ class InactivityBlock(BaseModel):
     zero_buckets: int | None = None
 
 
+class CandleMetricBlock(BaseModel):
+    """A candle-derived metric (P1) with the coverage behind it.
+
+    ``observed_buckets`` and ``expected_buckets`` are always present, even when the status is not
+    ``COMPUTED``: they are the evidence that separates "too young" from "bad data".
+    """
+
+    metric: Metric
+    observed_buckets: int | None = None
+    expected_buckets: int | None = None
+
+
+class IntradayRangeBlock(CandleMetricBlock):
+    entry: float | None = None
+    high: float | None = None
+    low: float | None = None
+
+
+class VolatilityBlock(CandleMetricBlock):
+    returns: int | None = None
+    mean_return: float | None = None
+
+
+class DrawdownBlock(CandleMetricBlock):
+    peak: float | None = None
+    trough: float | None = None
+    peak_at: str | None = None
+    trough_at: str | None = None
+
+
+class TimeToPeakBlock(CandleMetricBlock):
+    peak: float | None = None
+    peak_at: str | None = None
+
+
 class MetricsResponse(BaseModel):
     mint: str
     price_change: PriceChangeBlock
     volume_decay: VolumeDecayBlock
     inactivity_24h: InactivityBlock
+    intraday_range: IntradayRangeBlock
+    volatility: VolatilityBlock
+    max_drawdown: DrawdownBlock
+    time_to_peak: TimeToPeakBlock
     freshness: Freshness
     computed_at: str | None = None
 

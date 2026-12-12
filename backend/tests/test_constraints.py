@@ -94,6 +94,47 @@ def test_unknown_metric_name_is_rejected(db: sqlite3.Connection) -> None:
         add_metric(db, metric="liquidity_retention", horizon="")
 
 
+@pytest.mark.parametrize(
+    "metric", ["intraday_range", "volatility", "max_drawdown", "time_to_peak"]
+)
+def test_candle_metric_names_are_accepted_without_a_horizon(
+    db: sqlite3.Connection, metric: str
+) -> None:
+    add_token(db)
+    add_metric(db, metric=metric, horizon="", value=-0.5)
+    row = db.execute("SELECT horizon, status FROM metric WHERE metric = ?", (metric,)).fetchone()
+    assert tuple(row) == ("", "COMPUTED")
+
+
+def test_candle_metric_rejects_a_horizon(db: sqlite3.Connection) -> None:
+    """Only `price_change` carries a horizon; the new metrics must not weaken that rule."""
+    add_token(db)
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        add_metric(db, metric="volatility", horizon="1h")
+
+
+def test_candle_metric_components_are_accepted(db: sqlite3.Connection) -> None:
+    add_token(db)
+    add_metric(db, metric="max_drawdown", horizon="", value=-0.75)
+    for name, value in (("peak", 4.0), ("trough", 1.0), ("window_seconds", 86400.0),
+                        ("observed_buckets", 24.0), ("expected_buckets", 24.0)):
+        add_component(db, metric="max_drawdown", horizon="", name=name, value=value)
+    names = {
+        row[0]
+        for row in db.execute(
+            "SELECT name FROM metric_component WHERE metric = 'max_drawdown'"
+        )
+    }
+    assert names == {"peak", "trough", "window_seconds", "observed_buckets", "expected_buckets"}
+
+
+def test_candle_metric_component_names_are_still_a_closed_list(db: sqlite3.Connection) -> None:
+    add_token(db)
+    add_metric(db, metric="volatility", horizon="", value=0.01)
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        add_component(db, metric="volatility", horizon="", name="annualised", value=0.1)
+
+
 # --- natural keys ------------------------------------------------------------
 
 

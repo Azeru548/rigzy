@@ -21,26 +21,35 @@ from backend.api.schemas import (
     BenchmarkSlot,
     BenchmarksResponse,
     CanonicalPool,
+    CrossPoolBlock,
+    DrawdownBlock,
     EntryPoint,
     Flag,
+    FlowBlock,
+    FlowReserve,
+    FlowWindow,
     Freshness,
     HistoryCompleteness,
     HistoryReason,
     InactivityBlock,
+    IntradayRangeBlock,
     Metric,
     MetricsResponse,
     PoolBreakdown,
     PriceChangeBlock,
     Quartiles,
     RunInfo,
+    TimeToPeakBlock,
     TokenDetailResponse,
     TokenIdentity,
+    VolatilityBlock,
     VolumeDecayBlock,
 )
 from backend.db import repo
+from backend.engine import cross_pool as cross_pool_engine
 from backend.engine.cohorts import COHORT_HORIZONS, MIN_7D_PEERS, MIN_PERCENTILE_PEERS
 from backend.engine.cohorts import age_bucket as bucket_for_age
-from backend.engine.metrics import PRICE_HORIZONS
+from backend.engine.metrics import HOUR, PRICE_HORIZONS
 from backend.sources.endpoints import InvalidIdentifier, validate_identifier
 
 router = APIRouter(prefix="/api/tokens", tags=["tokens"], dependencies=[Depends(open_db)])
@@ -70,6 +79,29 @@ def _percent(value: float) -> str:
 
 def _ratio(value: float) -> str:
     return f"{value:.2f}\u00d7"
+
+
+def _percent_plain(value: float) -> str:
+    return f"{value * 100:,.1f}%"
+
+
+def _percent_per_hour(value: float) -> str:
+    # Kept short so a 32px tile value stays on one line; the note states "not annualised".
+    return f"{value * 100:,.2f}%/h"
+
+
+def _duration(seconds: float) -> str:
+    """A seconds value as a short duration; ``time_to_peak`` is stored in seconds."""
+    total = int(round(seconds))
+    if total < 60:
+        return f"{total}s"
+    if total < HOUR:
+        return f"{total // 60}m"
+    hours, rest = divmod(total, HOUR)
+    if hours < 24:
+        return f"{hours}h {rest // 60:02d}m"
+    days, hours = divmod(hours, 24)
+    return f"{days}d {hours}h"
 
 
 def _row(rows: list[dict], metric: str, horizon: str = "") -> dict | None:
@@ -112,6 +144,96 @@ def _run_info(runs: list[dict], job: str) -> RunInfo | None:
             age_seconds=(now_epoch() - int(finished)) if finished else None,
         )
     return None
+
+
+def _flow(conn: sqlite3.Connection, address: str) -> FlowBlock:
+    """Forward trading flow and reserve change for one pool.
+
+    The block is present even when nothing has been collected yet: an empty ``windows`` map and
+    ``available=False`` is the honest answer, and the reader is told collection has not started
+    rather than shown a zero. Values keep their own observation instant.
+    """
+    rows = repo.latest_flow(conn, address)
+    coverage = repo.flow_coverage(conn, address)
+    reserve_rows = repo.reserve_series(conn, address)
+
+    windows: dict[str, FlowWindow] = {}
+    observed_at: str | None = None
+    for row in rows:
+        buys, sells = row["buys"], row["sells"]
+        share: float | None = None
+        if buys is not None and sells is not None and (buys + sells) > 0:
+            share = buys / (buys + sells)
+        observed_at = iso(row["observed_ts"])
+        windows[row["window"]] = FlowWindow(
+            window=row["window"],
+            observed_ts=int(row["observed_ts"]),
+            observed_at=iso(row["observed_ts"]) or "",
+            buys=buys,
+            sells=sells,
+            buyers=row["buyers"],
+            sellers=row["sellers"],
+            unique_traders=row["unique_traders"],
+            buy_share=share,
+            volume_usd=row["volume_usd"],
+            fdv_usd=row["fdv_usd"],
+            market_cap_usd=row["market_cap_usd"],
+            base_price_usd=row["base_price_usd"],
+            source=row["source"],
+            retrieved_at=iso(row["retrieved_at"]),
+        )
+
+    reserve: FlowReserve | None = None
+    if reserve_rows:
+        first, last = reserve_rows[0], reserve_rows[-1]
+        first_value = float(first["reserve_usd"])
+        last_value = float(last["reserve_usd"])
+        two = len(reserve_rows) >= 2
+        reserve = FlowReserve(
+            observations=len(reserve_rows),
+            first_observed_at=iso(first["observed_ts"]),
+            last_observed_at=iso(last["observed_ts"]),
+            first_reserve_usd=first_value,
+            last_reserve_usd=last_value,
+            change_usd=(last_value - first_value) if two else None,
+            change_ratio=(
+                (last_value / first_value - 1.0) if two and first_value > 0 else None
+            ),
+        )
+
+    return FlowBlock(
+        pool_address=address,
+        available=bool(windows or reserve),
+        observed_at=observed_at,
+        observations=int(coverage["observations"] or 0),
+        first_observed_at=iso(coverage["first_observed_ts"]),
+        last_observed_at=iso(coverage["last_observed_ts"]),
+        windows=windows,
+        reserve=reserve,
+    )
+
+
+def _cross_pool(conn: sqlite3.Connection, row: dict) -> CrossPoolBlock:
+    """Aggregate every known pool of one mint at read time. Uses only stored P2 rows.
+
+    The block is present even when nothing was collected: ``available=False`` and an empty
+    ``windows`` map say collection has not started, rather than showing a zero.
+    """
+    coverage = repo.cross_pool_coverage(conn, row["mint"])
+    rows = repo.cross_pool_flow(
+        conn,
+        row["mint"],
+        bucket_seconds=cross_pool_engine.BUCKET_SECONDS,
+        max_periods=cross_pool_engine.MAX_PERIODS,
+    )
+    block = cross_pool_engine.aggregate(
+        rows,
+        canonical_pool=row["canonical_pool"],
+        pools_total=coverage["pools_total"],
+        pools_with_observations=coverage["pools_with_observations"],
+    )
+    block["observed_at"] = iso(block["observed_at"])
+    return CrossPoolBlock(**block)
 
 
 def _freshness(token: dict, runs: list[dict]) -> Freshness:
@@ -255,6 +377,8 @@ def token_detail(request: Request, mint: str = Depends(valid_mint)) -> TokenDeta
             ],
         ),
         freshness=_freshness(row, runs),
+        flow=_flow(conn, row["canonical_pool"]) if row["canonical_pool"] else None,
+        cross_pool=_cross_pool(conn, row),
     )
 
 
@@ -299,6 +423,24 @@ def token_metrics(request: Request, mint: str = Depends(valid_mint)) -> MetricsR
                 return int(item["value"])
         return None
 
+    def _component_row(metric: str, name: str) -> dict | None:
+        for item in components:
+            if item["metric"] == metric and item["name"] == name:
+                return item
+        return None
+
+    def _component_value(metric: str, name: str) -> float | None:
+        row = _component_row(metric, name)
+        return float(row["value"]) if row is not None else None
+
+    def _component_at(metric: str, name: str) -> str | None:
+        row = _component_row(metric, name)
+        return iso(row["bucket_ts"]) if row is not None else None
+
+    def _count(metric: str, name: str) -> int | None:
+        value = _component_value(metric, name)
+        return int(value) if value is not None else None
+
     computed_times = [row["computed_at"] for row in rows if row["computed_at"] is not None]
     return MetricsResponse(
         mint=mint,
@@ -316,6 +458,39 @@ def token_metrics(request: Request, mint: str = Depends(valid_mint)) -> MetricsR
             observed_buckets=_component("inactivity_24h", "observed_buckets"),
             expected_buckets=_component("inactivity_24h", "expected_buckets"),
             zero_buckets=_component("inactivity_24h", "zero_buckets"),
+        ),
+        intraday_range=IntradayRangeBlock(
+            metric=_metric(_row(rows, "intraday_range"), unit="ratio", formatter=_percent_plain),
+            entry=_component_value("intraday_range", "entry"),
+            high=_component_value("intraday_range", "high"),
+            low=_component_value("intraday_range", "low"),
+            observed_buckets=_count("intraday_range", "observed_buckets"),
+            expected_buckets=_count("intraday_range", "expected_buckets"),
+        ),
+        volatility=VolatilityBlock(
+            metric=_metric(
+                _row(rows, "volatility"), unit="ratio", formatter=_percent_per_hour
+            ),
+            returns=_count("volatility", "returns"),
+            mean_return=_component_value("volatility", "mean_return"),
+            observed_buckets=_count("volatility", "observed_buckets"),
+            expected_buckets=_count("volatility", "expected_buckets"),
+        ),
+        max_drawdown=DrawdownBlock(
+            metric=_metric(_row(rows, "max_drawdown"), unit="ratio", formatter=_percent_plain),
+            peak=_component_value("max_drawdown", "peak"),
+            trough=_component_value("max_drawdown", "trough"),
+            peak_at=_component_at("max_drawdown", "peak"),
+            trough_at=_component_at("max_drawdown", "trough"),
+            observed_buckets=_count("max_drawdown", "observed_buckets"),
+            expected_buckets=_count("max_drawdown", "expected_buckets"),
+        ),
+        time_to_peak=TimeToPeakBlock(
+            metric=_metric(_row(rows, "time_to_peak"), unit="seconds", formatter=_duration),
+            peak=_component_value("time_to_peak", "peak"),
+            peak_at=_component_at("time_to_peak", "peak"),
+            observed_buckets=_count("time_to_peak", "observed_buckets"),
+            expected_buckets=_count("time_to_peak", "expected_buckets"),
         ),
         freshness=_freshness(token, runs),
         computed_at=iso(max(computed_times)) if computed_times else None,

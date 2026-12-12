@@ -215,7 +215,9 @@ CREATE INDEX idx_candle_lookup ON candle(subject, timeframe, bucket_ts);
 ```sql
 CREATE TABLE metric (
   mint         TEXT NOT NULL REFERENCES token(mint) ON DELETE CASCADE,
-  metric       TEXT NOT NULL CHECK (metric IN ('price_change','volume_decay','inactivity_24h')),
+  metric       TEXT NOT NULL CHECK (metric IN
+                 ('price_change','volume_decay','inactivity_24h',
+                  'intraday_range','volatility','max_drawdown','time_to_peak')),
   horizon      TEXT NOT NULL DEFAULT '' CHECK (horizon IN ('','1h','6h','24h','7d')),
   status       TEXT NOT NULL CHECK (status IN
                  ('COMPUTED','NOT_YET_ELAPSED','INSUFFICIENT_WINDOW','GAP',
@@ -249,7 +251,8 @@ CREATE TABLE metric_component (
   horizon   TEXT NOT NULL DEFAULT '',
   name      TEXT NOT NULL CHECK (name IN
               ('entry','target','v0_partial','v1','v7','v30',
-               'zero_buckets','observed_buckets','expected_buckets')),
+               'zero_buckets','observed_buckets','expected_buckets',
+               'high','low','returns','mean_return','peak','trough','window_seconds')),
   value     REAL NOT NULL,                       -- counts are stored as REAL for one column type
   bucket_ts INTEGER,
   PRIMARY KEY (mint, metric, horizon, name),
@@ -260,6 +263,46 @@ CREATE TABLE metric_component (
 `entry` and `target` are the two prices behind a `price_change`; `v0_partial/v1/v7/v30` are the daily volumes
 behind `volume_decay`; the three bucket counts are the denominator audit for `inactivity_24h`. Keeping them
 typed by `name` means a new component is a `CHECK` change, not a table change.
+
+### 4.5b Candle-derived metrics (migration 0003, P1)
+
+Migration 0003 adds four metrics that read the `candle` rows the observe job already stores. They add **no
+endpoint, no request and no credit**. All four carry `horizon = ''` and take their `series_scope` from the
+same mismatch gate as `price_change`, so a token whose pool series disagrees with its token series keeps one
+consistent price source.
+
+| Metric | Value | Unit | Window |
+|---|---|---|---|
+| `intraday_range` | `(max(high) - min(low)) / entry_open` | ratio | `[B(t0), B(t0) + 24h)` — 24 buckets |
+| `volatility` | population standard deviation of hourly log returns, **not annualised** | ratio | `[B(t0), B(t0) + 24h)` — 24 closes, 23 returns |
+| `max_drawdown` | smallest `close / running_peak - 1`, negative or zero | ratio | `[B(t0), B(t0) + 7d)` — 168 closed buckets |
+| `time_to_peak` | `bucket_ts(argmax(close)) - t0`, floored at 0 | seconds | `[B(t0), B(t0) + 7d)` — 168 closed buckets |
+
+Every window is **half-open**: it holds bucket starts `B(t0) + 0h … B(t0) + (span - 1h)`. The
+half-open rule is what keeps the counts exact: a bucket that starts at `B(t0) + 24h` belongs to day
+2, and one that starts at `B(t0) + 7d` belongs to day 8. Including either would give 25 and 169
+buckets respectively, and would change volatility by adding a return.
+
+New components: `high`, `low` (`intraday_range`); `returns`, `mean_return` (`volatility`); `peak`, `trough`
+(`max_drawdown`, `time_to_peak`); `window_seconds` (both extremum metrics). `observed_buckets` and
+`expected_buckets` keep their meaning and are written by all four, so every value can be reconciled against
+the buckets it should have seen (invariant **I10**).
+
+Minimums and statuses:
+
+| Condition | Status |
+|---|---|
+| first day not yet closed (`now < B(t0) + 24h`, the last bucket's close) | `NOT_YET_ELAPSED` (range, volatility) |
+| fewer than 12 closed hourly buckets | `INSUFFICIENT_WINDOW` (drawdown, time-to-peak) |
+| fewer than 90% of the expected buckets present | `GAP` |
+| fewer than 90% of the 23 expected hourly log returns | `GAP` (a hole breaks the return that spans it) |
+| request failed / empty series | `UNAVAILABLE` |
+| entry open missing | `UNAVAILABLE`; entry `<= 1e-8` | `UNDEFINED_BASIS` (range only) |
+
+SQLite cannot alter a `CHECK`, so the migration rebuilds `metric` and `metric_component` inside the migration
+transaction: the old tables are renamed, the new ones created with the wider lists, every row copied, the old
+tables dropped and the two views recreated. Widening an enumeration is the only change; every value rule
+(`COMPUTED` ⟺ value and bucket) is copied unchanged.
 
 ### 4.7 Token flags
 
@@ -469,6 +512,65 @@ SELECT
      WHERE http_status = 429 AND requested_at >= strftime('%s','now') - 3600) AS rate_limited_last_hour;
 ```
 
+### 4.12 Forward observations (migration 0004, P2)
+
+Two append-only tables record what the list feeds already return, at the moment they return it.
+They add no endpoint, no request and no credit. The write happens in `discover` and `resolve`,
+from the same body that produced the pool row.
+
+```sql
+CREATE TABLE pool_flow_snapshot (
+  pool_address    TEXT NOT NULL REFERENCES pool(address) ON DELETE CASCADE,
+  observed_ts     INTEGER NOT NULL,
+  window          TEXT NOT NULL CHECK (window IN ('m5','m15','m30','h1','h6','h24')),
+  buys            INTEGER CHECK (buys IS NULL OR buys >= 0),
+  sells           INTEGER CHECK (sells IS NULL OR sells >= 0),
+  buyers          INTEGER CHECK (buyers IS NULL OR buyers >= 0),
+  sellers         INTEGER CHECK (sellers IS NULL OR sellers >= 0),
+  unique_traders  INTEGER CHECK (unique_traders IS NULL OR unique_traders >= 0),
+  volume_usd      REAL CHECK (volume_usd IS NULL OR volume_usd >= 0),
+  fdv_usd         REAL CHECK (fdv_usd IS NULL OR fdv_usd >= 0),
+  market_cap_usd  REAL CHECK (market_cap_usd IS NULL OR market_cap_usd >= 0),
+  base_price_usd  REAL CHECK (base_price_usd IS NULL OR base_price_usd >= 0),
+  source          TEXT NOT NULL,
+  retrieved_at    INTEGER NOT NULL,
+  PRIMARY KEY (pool_address, observed_ts, window)
+) WITHOUT ROWID;
+
+CREATE INDEX idx_pool_flow_lookup ON pool_flow_snapshot(pool_address, observed_ts);
+
+CREATE TABLE pool_reserve (
+  pool_address  TEXT NOT NULL REFERENCES pool(address) ON DELETE CASCADE,
+  observed_ts   INTEGER NOT NULL,
+  reserve_usd   REAL NOT NULL CHECK (reserve_usd >= 0),
+  source        TEXT NOT NULL,
+  retrieved_at  INTEGER NOT NULL,
+  PRIMARY KEY (pool_address, observed_ts)
+) WITHOUT ROWID;
+
+CREATE INDEX idx_pool_reserve_lookup ON pool_reserve(pool_address, observed_ts);
+```
+
+**One row is one rolling window, not one trade.** `observed_ts` is the instant the response body
+was fetched, which is the instant the source's `m5…h24` windows end. `buys`/`sells` are counts
+inside that window at that instant. They are never differenced into per-hour trades, never
+attributed to the launch hour, and never called "launch-window" values. `source` names the feed
+that produced the observation (`new_pools`, `megafilter`, `trending_pools`, `token_pools`).
+
+**Dedupe.** `(pool_address, observed_ts, window)` and `(pool_address, observed_ts)` are the
+natural keys. A cache hit, a retry or a rerun that processes the same cached body reuses the same
+`observed_ts`, so `INSERT … ON CONFLICT DO NOTHING` appends nothing. `retrieved_at` is our write
+clock and is separate from the observation clock (R11).
+
+**No value, no row.** A window whose counters and volume are all absent is not written; a
+malformed or negative field stays `NULL`, never `0`. `reserve_usd` is `NOT NULL`, so a body with
+no reserve produces no reserve row.
+
+**Retention.** Flow rows keep `FLOW_RETENTION_DAYS` (default 14) and reserve rows keep
+`RESERVE_RETENTION_DAYS` (default 90), measured on `observed_ts`. Pruning is explicit:
+`python -m backend.jobs.flow --prune`; no job deletes on its own. Both tables are included in a
+backup and a restore automatically, because the backup is a whole-database copy.
+
 ---
 
 ## 5. Natural keys and idempotency
@@ -483,6 +585,8 @@ SELECT
 | `token_flag` | `(mint, flag)` | `DO UPDATE last_seen_at`, keep `first_seen_at` | `first_seen_at` stable |
 | `cohort_cell` | `cell_key` | `DO UPDATE` | same values |
 | `http_cache` | `cache_key` | `DO NOTHING` when `immutable=1` | 0 network calls, 0 writes |
+| `pool_flow_snapshot` | `(pool_address, observed_ts, window)` | `DO NOTHING` | 0 new rows for the same body |
+| `pool_reserve` | `(pool_address, observed_ts)` | `DO NOTHING` | 0 new rows for the same body |
 | `api_request` | none (append-only) | insert | grows: it is a log. AC16 is verified on `cache_hit=0` count, not on this table's size |
 | `ingest_run` | `run_id` (deterministic per job+window) | insert, then close | new run row, same data |
 
@@ -505,6 +609,8 @@ its run row reused instead of double-counted.
 * **I8** `cohort_cell.p50 IS NULL` when `status <> 'COMPUTED'`.
 * **I9** For every `COMPUTED` `inactivity_24h`, `observed_buckets` and `expected_buckets` components exist
   (AC7).
+* **I10** For every `COMPUTED` `intraday_range`, `volatility`, `max_drawdown` or `time_to_peak`,
+  `observed_buckets` and `expected_buckets` exist, so the coverage behind the number stays auditable.
 
 ---
 
@@ -568,8 +674,8 @@ hourly candles (token) + 192 (pool) + 9 daily (pool).
 | Table | Rows per token | Growth at 300 new launches/day | 90-day size |
 |---|---|---|---|
 | `candle` | ~393 | ~118k/day | ~1.05M rows, ~90 MB |
-| `metric` | 8 (4 horizons + decay + inactivity + 2 spares) | 2.4k/day | ~220k rows, ~25 MB |
-| `metric_component` | ≤ 15 | 4.5k/day | ~400k rows, ~35 MB |
+| `metric` | 10 (4 horizons + decay + inactivity + 4 candle-derived) | 3k/day | ~270k rows, ~30 MB |
+| `metric_component` | ≤ 20 | 6k/day | ~540k rows, ~45 MB |
 | `api_request` | 3 per hour × 192h ≈ 576 | ~173k/day | **~15.5M rows, ~1.5 GB** |
 | `http_cache` | bodies for closed buckets | ~500/day | pruned at 7d, ~< 200 MB |
 | `cohort_cell` | demand-driven | ~50/day | ~5k rows |

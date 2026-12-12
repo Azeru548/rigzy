@@ -18,7 +18,6 @@ export default function TokenError({
 
   return (
     <main className={`shell ${styles.state}`} role="alert">
-      <p className="eyebrow">Read error</p>
       <h1 className={styles.stateTitle}>The launch data could not be read.</h1>
       <p className={styles.stateBody}>
         The API did not answer, or it returned an error. This page is not showing an empty result:

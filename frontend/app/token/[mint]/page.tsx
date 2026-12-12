@@ -10,6 +10,8 @@ import {
   getTokenBenchmarks,
   getTokenMetrics,
   type Benchmarks,
+  type CrossPoolBlock,
+  type FlowBlock,
   type Metric,
   type TokenDetail,
   type TokenMetrics,
@@ -32,7 +34,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 function NotObserved({ mint, invalid }: { mint: string; invalid?: boolean }) {
   return (
     <main className={`shell ${styles.state}`}>
-      <p className="eyebrow">{invalid ? "Invalid input" : "Not observed"}</p>
       <h1 className={styles.stateTitle}>
         {invalid ? "That is not a Solana mint address." : "Rigzy has not observed this mint."}
       </h1>
@@ -49,6 +50,313 @@ function NotObserved({ mint, invalid }: { mint: string; invalid?: boolean }) {
   );
 }
 
+function usd(value: number | null): string {
+  if (value === null) return "\u2014";
+  return `$${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+}
+
+function FlowSection({ flow }: { flow: FlowBlock }) {
+  const windows = ["m5", "m15", "m30", "h1", "h6", "h24"].filter((key) => flow.windows[key]);
+  const h24 = flow.windows.h24;
+  return (
+    <section className={styles.section} aria-labelledby="flow">
+      <div className={styles.sectionHead}>
+        <h2 id="flow">Trading flow (rolling)</h2>
+        <p>
+          The feed&apos;s own rolling windows at the instant Rigzy read this pool. They are not
+          individual trades and not launch-window totals. Collection is forward-only: no value
+          exists before the first observation.
+        </p>
+      </div>
+
+      {!flow.available ? (
+        <p className={styles.entryNote}>
+          No trading-flow or reserve observation has been stored for this pool yet. Collection
+          starts with the next feed read; values from before that instant do not exist and are not
+          inferred.
+        </p>
+      ) : (
+        <>
+          {h24 ? (
+            <div className={styles.grid}>
+              <div>
+                <span className={styles.componentLabel}>Buy share, 24h rolling</span>
+                <p className="mono">
+                  {h24.buy_share === null ? "\u2014" : `${(h24.buy_share * 100).toFixed(1)}%`}
+                </p>
+              </div>
+              <div>
+                <span className={styles.componentLabel}>Buys / sells, 24h rolling</span>
+                <p className="mono">
+                  {h24.buys ?? "\u2014"} / {h24.sells ?? "\u2014"}
+                </p>
+              </div>
+              <div>
+                <span className={styles.componentLabel}>Unique traders, 24h rolling</span>
+                <p className="mono">{h24.unique_traders ?? "\u2014"}</p>
+              </div>
+              <div>
+                <span className={styles.componentLabel}>Volume, 24h rolling</span>
+                <p className="mono">{usd(h24.volume_usd)}</p>
+              </div>
+            </div>
+          ) : null}
+
+          <div className={styles.components}>
+            <div>
+              <span className={styles.componentLabel}>Rolling windows</span>
+              <ul>
+                {windows.map((key) => {
+                  const row = flow.windows[key]!;
+                  return (
+                    <li key={key}>
+                      <span>{key}</span>
+                      <span className="mono">
+                        {row.buys ?? "\u2014"} buys / {row.sells ?? "\u2014"} sells /{" "}
+                        {usd(row.volume_usd)} / {row.unique_traders ?? "\u2014"} traders
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <div>
+              <span className={styles.componentLabel}>Coverage</span>
+              <ul>
+                <li>
+                  <span>observations</span>
+                  <span className="mono">{flow.observations}</span>
+                </li>
+                <li>
+                  <span>first observed</span>
+                  <span className="mono">{formatUtc(flow.first_observed_at)}</span>
+                </li>
+                <li>
+                  <span>latest observed</span>
+                  <span className="mono">{formatUtc(flow.observed_at)}</span>
+                </li>
+                <li>
+                  <span>FDV</span>
+                  <span className="mono">{usd(h24?.fdv_usd ?? null)}</span>
+                </li>
+                <li>
+                  <span>market cap</span>
+                  <span className="mono">{usd(h24?.market_cap_usd ?? null)}</span>
+                </li>
+                <li>
+                  <span>base price</span>
+                  <span className="mono">
+                    {h24?.base_price_usd != null ? h24.base_price_usd.toPrecision(6) : "\u2014"}
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {flow.reserve ? (
+            <div className={styles.components}>
+              <div>
+                <span className={styles.componentLabel}>Reserve since first observation</span>
+                <ul>
+                  <li>
+                    <span>first</span>
+                    <span className="mono">
+                      {usd(flow.reserve.first_reserve_usd)} at{" "}
+                      {formatUtc(flow.reserve.first_observed_at)}
+                    </span>
+                  </li>
+                  <li>
+                    <span>latest</span>
+                    <span className="mono">
+                      {usd(flow.reserve.last_reserve_usd)} at{" "}
+                      {formatUtc(flow.reserve.last_observed_at)}
+                    </span>
+                  </li>
+                  <li>
+                    <span>change</span>
+                    <span className="mono">
+                      {flow.reserve.change_ratio === null
+                        ? "not measurable yet"
+                        : `${(flow.reserve.change_ratio * 100).toFixed(1)}%`}
+                    </span>
+                  </li>
+                  <li>
+                    <span>observations</span>
+                    <span className="mono">{flow.reserve.observations}</span>
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <span className={styles.componentLabel}>What this reserve series is</span>
+                <p className={styles.entryNote}>{flow.reserve.coverage_note}</p>
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
+
+function share(value: number | null): string {
+  if (value === null) return "\u2014";
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+function CrossPoolSection({ block }: { block: CrossPoolBlock }) {
+  const windows = ["h24", "h6", "h1", "m30", "m15", "m5"].filter(
+    (key) => block.windows[key],
+  );
+  const headKey = windows[0];
+  const head = headKey ? block.windows[headKey] : undefined;
+
+  return (
+    <section className={styles.section} aria-labelledby="cross-pool">
+      <div className={styles.sectionHead}>
+        <h2 id="cross-pool">Cross-pool activity</h2>
+        <p>
+          Every known pool of this mint, summed one rolling window at a time. Pools are grouped by
+          mint and each pool counts once per observation period. The launch pool is shown
+          separately and is never added twice. Collection is forward-only.
+        </p>
+      </div>
+
+      {!block.available || !head ? (
+        <p className={styles.entryNote}>
+          No cross-pool observation has been stored yet. Collection starts with the next feed read;
+          activity from before that instant does not exist and is not inferred.
+        </p>
+      ) : (
+        <>
+          <div className={styles.grid}>
+            <div>
+              <span className={styles.componentLabel}>Observed volume, {head.window} rolling</span>
+              <p className="mono">{usd(head.volume_usd)}</p>
+            </div>
+            <div>
+              <span className={styles.componentLabel}>Buys / sells, {head.window} rolling</span>
+              <p className="mono">
+                {head.buys ?? "\u2014"} / {head.sells ?? "\u2014"}
+              </p>
+            </div>
+            <div>
+              <span className={styles.componentLabel}>Pools with observations</span>
+              <p className="mono">
+                {block.pools_with_observations} / {block.pools_total}
+              </p>
+            </div>
+            <div>
+              <span className={styles.componentLabel}>Largest pool share</span>
+              <p className="mono">{share(head.largest_pool_share)}</p>
+            </div>
+          </div>
+
+          <p className={styles.entryNote}>
+            {head.coverage_note}.{" "}
+            {head.volume_usd === null
+              ? "A pool reported no volume for this window, so no total is shown. "
+              : ""}
+            Observed at {formatUtc(head.observed_at)}; period starts{" "}
+            {formatUtc(head.period_start)} ({head.period_seconds / 60} minutes).
+          </p>
+
+          <div className={styles.components}>
+            <div>
+              <span className={styles.componentLabel}>Rolling windows across pools</span>
+              <ul>
+                {windows.map((key) => {
+                  const row = block.windows[key]!;
+                  return (
+                    <li key={key}>
+                      <span>{key}</span>
+                      <span className="mono">
+                        {usd(row.volume_usd)} / {row.buys ?? "\u2014"} buys /{" "}
+                        {row.sells ?? "\u2014"} sells / {row.pools_observed} of {row.pools_total}{" "}
+                        pools
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <div>
+              <span className={styles.componentLabel}>Launch pool alone</span>
+              <ul>
+                <li>
+                  <span>pool</span>
+                  <span className="mono">
+                    {head.canonical ? shortAddress(head.canonical.address, 4, 4) : "\u2014"}
+                  </span>
+                </li>
+                <li>
+                  <span>volume, {head.window}</span>
+                  <span className="mono">{usd(head.canonical?.volume_usd ?? null)}</span>
+                </li>
+                <li>
+                  <span>buys / sells</span>
+                  <span className="mono">
+                    {head.canonical?.buys ?? "\u2014"} / {head.canonical?.sells ?? "\u2014"}
+                  </span>
+                </li>
+                <li>
+                  <span>share of cross-pool total</span>
+                  <span className="mono">{share(head.canonical?.share_of_total ?? null)}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className={styles.components}>
+            <div>
+              <span className={styles.componentLabel}>
+                Pool contributions, {head.window} rolling
+              </span>
+              <ul>
+                {head.pools.map((pool) => (
+                  <li key={pool.address}>
+                    <span className="mono">
+                      {shortAddress(pool.address, 4, 4)}
+                      {pool.is_canonical ? " (launch)" : ""} · {pool.dex ?? "unknown"}
+                    </span>
+                    <span className="mono">
+                      {usd(pool.volume_usd)} / {share(pool.volume_share)} /{" "}
+                      {pool.buys ?? "\u2014"} buys / {pool.sells ?? "\u2014"} sells
+                    </span>
+                  </li>
+                ))}
+                {head.pools_truncated ? (
+                  <li>
+                    <span>more pools</span>
+                    <span className="mono">not listed</span>
+                  </li>
+                ) : null}
+              </ul>
+            </div>
+            <div>
+              <span className={styles.componentLabel}>Recent periods, {head.window}</span>
+              <ul>
+                {head.history.map((period) => (
+                  <li key={period.observed_ts}>
+                    <span className="mono">{formatUtc(period.observed_at)}</span>
+                    <span className="mono">
+                      {usd(period.volume_usd)} /{" "}
+                      {period.volume_change_ratio === null
+                        ? "no comparison"
+                        : `${period.volume_change_ratio >= 0 ? "+" : ""}${(
+                            period.volume_change_ratio * 100
+                          ).toFixed(1)}%`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 function coverageRows(metrics: TokenMetrics): Array<{ label: string; metric: Metric }> {
   const rows: Array<{ label: string; metric: Metric }> = ["1h", "6h", "24h", "7d"].map((horizon) => ({
     label: `price ${horizon}`,
@@ -56,6 +364,10 @@ function coverageRows(metrics: TokenMetrics): Array<{ label: string; metric: Met
   }));
   rows.push({ label: "volume decay", metric: metrics.volume_decay.metric });
   rows.push({ label: "inactivity 24h", metric: metrics.inactivity_24h.metric });
+  rows.push({ label: "intraday range", metric: metrics.intraday_range.metric });
+  rows.push({ label: "volatility (hourly)", metric: metrics.volatility.metric });
+  rows.push({ label: "max drawdown", metric: metrics.max_drawdown.metric });
+  rows.push({ label: "time to peak", metric: metrics.time_to_peak.metric });
   return rows;
 }
 
@@ -65,7 +377,6 @@ function Identity({ detail }: { detail: TokenDetail }) {
     <header className={styles.identity}>
       <div className={styles.titleRow}>
         <div>
-          <p className="eyebrow">Launch analysis</p>
           <h1 className={styles.symbol}>{token.symbol ?? "No symbol"}</h1>
           {token.name ? <p className={styles.name}>{token.name}</p> : null}
         </div>
@@ -135,7 +446,6 @@ function Identity({ detail }: { detail: TokenDetail }) {
 function ReadFailure({ mint }: { mint: string }) {
   return (
     <main className={`shell ${styles.state}`} role="alert">
-      <p className="eyebrow">Read error</p>
       <h1 className={styles.stateTitle}>The launch data could not be read.</h1>
       <p className={styles.stateBody}>
         The API did not answer, or it returned an error. This page is not showing an empty result:
@@ -225,7 +535,7 @@ export default async function TokenPage({ params }: PageProps) {
         <div className={styles.grid}>
           <MetricTile label="1 hour" metric={horizons["1h"]!} />
           <MetricTile label="6 hours" metric={horizons["6h"]!} />
-          <MetricTile label="24 hours" metric={horizons["24h"]!} />
+          <MetricTile label="24 hours" metric={horizons["24h"]!} reversed={horizons["24h"]!.status === "COMPUTED"} />
           <MetricTile label="7 days" metric={horizons["7d"]!} />
         </div>
         {metrics.price_change.entry ? (
@@ -290,6 +600,105 @@ export default async function TokenPage({ params }: PageProps) {
         </div>
       </section>
 
+      <section className={styles.section} aria-labelledby="candle">
+        <div className={styles.sectionHead}>
+          <h2 id="candle">Candle analytics</h2>
+          <p>
+            Measured from the stored hourly candles. Range and volatility use the first 24 hours;
+            drawdown and time to peak scan the closed candles since launch, capped at 7 days.
+            Volatility is a standard deviation of hourly log returns and is not annualised. A
+            window that is too young is not a zero.
+          </p>
+        </div>
+        <div className={styles.grid}>
+          <MetricTile label="Intraday range" metric={metrics.intraday_range.metric} tone="neutral" />
+          <MetricTile label="Volatility, hourly" metric={metrics.volatility.metric} tone="neutral" />
+          <MetricTile label="Max drawdown" metric={metrics.max_drawdown.metric} />
+          <MetricTile label="Time to peak" metric={metrics.time_to_peak.metric} tone="neutral" />
+        </div>
+        <div className={styles.components}>
+          <div>
+            <span className={styles.componentLabel}>First 24 hours</span>
+            <ul>
+              <li>
+                <span>entry open</span>
+                <span className="mono">
+                  {metrics.intraday_range.entry !== null
+                    ? metrics.intraday_range.entry.toPrecision(6)
+                    : "\u2014"}
+                </span>
+              </li>
+              <li>
+                <span>high</span>
+                <span className="mono">
+                  {metrics.intraday_range.high !== null
+                    ? metrics.intraday_range.high.toPrecision(6)
+                    : "\u2014"}
+                </span>
+              </li>
+              <li>
+                <span>low</span>
+                <span className="mono">
+                  {metrics.intraday_range.low !== null
+                    ? metrics.intraday_range.low.toPrecision(6)
+                    : "\u2014"}
+                </span>
+              </li>
+              <li>
+                <span>buckets observed / expected</span>
+                <span className="mono">
+                  {metrics.intraday_range.observed_buckets ?? "\u2014"} /{" "}
+                  {metrics.intraday_range.expected_buckets ?? "\u2014"}
+                </span>
+              </li>
+              <li>
+                <span>hourly log returns</span>
+                <span className="mono">{metrics.volatility.returns ?? "\u2014"}</span>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <span className={styles.componentLabel}>Peak and trough</span>
+            <ul>
+              <li>
+                <span>peak close</span>
+                <span className="mono">
+                  {metrics.max_drawdown.peak !== null
+                    ? metrics.max_drawdown.peak.toPrecision(6)
+                    : "\u2014"}
+                </span>
+              </li>
+              <li>
+                <span>peak at</span>
+                <span className="mono">{formatUtc(metrics.max_drawdown.peak_at)}</span>
+              </li>
+              <li>
+                <span>trough close</span>
+                <span className="mono">
+                  {metrics.max_drawdown.trough !== null
+                    ? metrics.max_drawdown.trough.toPrecision(6)
+                    : "\u2014"}
+                </span>
+              </li>
+              <li>
+                <span>trough at</span>
+                <span className="mono">{formatUtc(metrics.max_drawdown.trough_at)}</span>
+              </li>
+              <li>
+                <span>buckets observed / expected</span>
+                <span className="mono">
+                  {metrics.max_drawdown.observed_buckets ?? "\u2014"} /{" "}
+                  {metrics.max_drawdown.expected_buckets ?? "\u2014"}
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {detail.flow ? <FlowSection flow={detail.flow} /> : null}
+      {detail.cross_pool ? <CrossPoolSection block={detail.cross_pool} /> : null}
+
       <section className={styles.section} aria-labelledby="cohort">
         <div className={styles.sectionHead}>
           <h2 id="cohort">Cohort comparison</h2>
@@ -328,7 +737,7 @@ export default async function TokenPage({ params }: PageProps) {
                 <tr key={row.label}>
                   <td>{row.label}</td>
                   <td>
-                    <StatusBadge status={row.metric.status} />
+                    <StatusBadge status={row.metric.status} onIvory />
                   </td>
                   <td className="mono">{row.metric.series_scope ?? "—"}</td>
                   <td className="mono">{formatUtc(row.metric.bucket_at)}</td>

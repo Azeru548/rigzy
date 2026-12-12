@@ -21,6 +21,8 @@ TABLES = {
     "cohort_snapshot",
     "http_cache",
     "api_request",
+    "pool_flow_snapshot",
+    "pool_reserve",
 }
 
 INDEXES = {
@@ -36,6 +38,8 @@ INDEXES = {
     "idx_cache_expiry",
     "idx_api_request_time",
     "idx_api_request_status",
+    "idx_pool_flow_lookup",
+    "idx_pool_reserve_lookup",
 }
 
 VIEWS = {"v_launch_summary", "v_volume", "v_api_budget"}
@@ -119,8 +123,13 @@ def test_busy_timeout_is_set(db: sqlite3.Connection) -> None:
 def test_schema_version_matches_the_migration_ledger(db: sqlite3.Connection) -> None:
     latest = db.execute("SELECT max(version) FROM schema_migration").fetchone()[0]
     names = dict(db.execute("SELECT version, name FROM schema_migration").fetchall())
-    assert names == {1: "initial_schema", 2: "cohort_snapshot"}
-    assert latest == 2
+    assert names == {
+        1: "initial_schema",
+        2: "cohort_snapshot",
+        3: "candle_metrics",
+        4: "forward_observations",
+    }
+    assert latest == 4
     assert db.execute("PRAGMA user_version").fetchone()[0] == latest
 
 

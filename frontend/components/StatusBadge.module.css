@@ -1,25 +1,37 @@
 .badge {
-  display: inline-block;
-  padding: 2px 7px;
-  border: 1px solid var(--line-strong);
-  border-radius: 3px;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   white-space: nowrap;
+  line-height: 1.3;
 }
 
-.ok {
-  color: var(--text-2);
-  border-color: #3d3d3d;
+.cell {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
 }
 
-.wait {
-  color: var(--warn);
-  border-color: #4a3c22;
-}
+.ok { color: var(--green); }
+.ok .cell { background: var(--green); }
 
-.gap {
-  color: var(--neg);
-  border-color: #4a2b28;
-}
+.wait { color: var(--amber); }
+.wait .cell { background: transparent; border: 1.5px solid var(--amber); }
+
+.gap { color: var(--red); }
+.gap .cell { background: var(--red); }
+
+.onIvory.ok, .onIvory.wait, .onIvory.gap { color: inherit; }
+/* Keep status colours on light backgrounds; text stays readable. */
+.onIvory.ok { color: var(--green); }
+.onIvory.wait { color: var(--amber); }
+.onIvory.gap { color: var(--red); }
+.onIvory.ok .cell { background: var(--green); }
+.onIvory.wait .cell { border-color: var(--amber); background: transparent; }
+.onIvory.gap .cell { background: var(--red); border: 0; }

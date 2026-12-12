@@ -59,8 +59,12 @@ from backend.engine.metrics import (
     ObservedCandle,
     entry_bucket_partial,
     inactivity_24h,
+    intraday_range,
+    max_drawdown,
     price_change,
     series_mismatch,
+    time_to_peak,
+    volatility,
     volume_decay,
 )
 from backend.jobs.runlog import claim_run_id, ledger_counts
@@ -434,7 +438,7 @@ def _upsert_metric(
     series_scope: str | None,
     retrieved_at: int | None,
     now: int,
-    run_id: str,
+    run_id: str | None,
 ) -> bool:
     """Write one metric row and its components. Returns True when the row was written.
 
@@ -531,6 +535,22 @@ def _compute(
         )
         out.scopes[("price_change", label)] = scope
         out.retrieved[("price_change", label)] = (
+            retrieved_pool_hour if exceeded else retrieved_token_hour
+        )
+
+    # P1 candle-derived analytics read the same series and add no request. They follow the same
+    # token/pool scope rule, so a mismatch never mixes two price sources in one token's page.
+    for name, function in (
+        ("intraday_range", intraday_range),
+        ("volatility", volatility),
+        ("max_drawdown", max_drawdown),
+        ("time_to_peak", time_to_peak),
+    ):
+        out.results[(name, "")] = function(
+            price_series, launch_ts=launch_ts, now=now, available=price_ok
+        )
+        out.scopes[(name, "")] = scope
+        out.retrieved[(name, "")] = (
             retrieved_pool_hour if exceeded else retrieved_token_hour
         )
 

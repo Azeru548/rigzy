@@ -81,6 +81,7 @@ backend/
     cohorts.py             cells, widening ladder, percentile
   jobs/
     discover.py resolve.py observe.py freeze_mature.py cohort_snapshot.py cleanup.py
+    recompute.py           offline P1 metric recomputation from stored candles (no API call)
   api/
     routes_tokens.py routes_cohort.py routes_launches.py routes_stats.py routes_search.py
   tests/                   pytest; fixtures are recorded HTTP bodies, no key required
@@ -123,6 +124,41 @@ Common metric object:
   "note": null
 }
 ```
+
+P1 adds four candle-derived metrics to `/v1/tokens/{mint}/metrics`. They carry `horizon = ''`, the same
+`series_scope` rule as `price_change`, and the coverage that produced them:
+
+| Field | Value | Unit | Window |
+|---|---|---|---|
+| `intraday_range` | `(max(high) - min(low)) / entry` | ratio | first 24h |
+| `volatility` | population standard deviation of hourly log returns, **not annualised** | ratio | first 24h |
+| `max_drawdown` | worst `close / running_peak - 1` (<= 0) | ratio | closed buckets, capped at 7d |
+| `time_to_peak` | `peak_bucket_ts - launch_ts` (>= 0) | seconds | closed buckets, capped at 7d |
+
+Windows are half-open: `[B(t0), B(t0) + 24h)` is 24 buckets (23 returns for volatility) and
+`[B(t0), B(t0) + 7d)` is 168 buckets. The bucket at the boundary belongs to the next day and is
+excluded. `python -m backend.jobs.recompute` rebuilds the four rows from stored candles only, with
+no client, no key and no credit, and keeps the `retrieved_at`/`run_id` of any row it rewrites.
+
+```json
+"intraday_range": {"metric": {"status": "COMPUTED", "value": 0.35, "unit": "ratio", "display": "35.0%"},
+                   "entry": 1.2e-06, "high": 2.0e-06, "low": 1.5e-06,
+                   "observed_buckets": 24, "expected_buckets": 24},
+"volatility":     {"metric": {"status": "COMPUTED", "value": 0.0123, "unit": "ratio",
+                               "display": "1.23%/h", "note": "... not annualised ..."},
+                   "returns": 23, "mean_return": 0.001, "observed_buckets": 24, "expected_buckets": 24},
+"max_drawdown":   {"metric": {"status": "COMPUTED", "value": -0.75, "unit": "ratio", "display": "-75.0%"},
+                   "peak": 4.0, "trough": 1.0, "peak_at": "2026-12-04T05:00:00Z",
+                   "trough_at": "2026-12-04T06:00:00Z", "observed_buckets": 24, "expected_buckets": 24},
+"time_to_peak":   {"metric": {"status": "COMPUTED", "value": 7200.0, "unit": "seconds", "display": "2h 00m"},
+                   "peak": 3.0, "peak_at": "2026-12-04T02:00:00Z",
+                   "observed_buckets": 24, "expected_buckets": 24}
+```
+
+The four blocks are always present. `observed_buckets` / `expected_buckets` are the coverage evidence and
+are filled even when the status is not `COMPUTED`, which is what lets a client show "too new" and "data
+gap" as different facts. `observe` writes these rows from the same series it already fetches: no new
+endpoint, no new call, no new credit.
 
 For a non-computed metric, `value`, `unit`, `display` are all `null` and `status` carries the reason:
 
@@ -304,6 +340,24 @@ re-queried every 200 tokens, so the run picks up tokens another job resolved mea
 `observe` is the only job with a hard call cap per run, and it stops *before* the cap: it checks
 `calls_this_run + 3 <= 900` and remaining hourly budget, then exits `ok` with `counters.deferred = n`. Deferred
 tokens are simply picked up next hour; nothing is silently dropped.
+
+### 4.1 Forward observations (P2)
+
+`discover` and `resolve` also write two append-only tables from the body they have already fetched:
+`pool_flow_snapshot` (buys, sells, buyers, sellers, unique traders and volume for `m5…h24`, plus FDV,
+market cap and base price) and `pool_reserve` (`reserve_in_usd`). No request is added and no polling
+frequency changes.
+
+* `observed_ts` is the response's fetch time, so the six windows of one body share one observation.
+* `(pool_address, observed_ts, window)` and `(pool_address, observed_ts)` are the natural keys, with
+  `ON CONFLICT DO NOTHING`: a cache hit, retry or rerun appends nothing.
+* The write runs after the page/plan transaction in its own guarded transaction. A collection error is
+  counted (`flow_failed`) and logged; it cannot roll back token, pool or candle rows.
+* Retention is configured (`FLOW_RETENTION_DAYS` 14, `RESERVE_RETENTION_DAYS` 90) and applied only by
+  `python -m backend.jobs.flow --prune`.
+* The API exposes the newest window per key with its observation time, and the reserve change between
+  the first and last stored observation, always with its coverage count. Before collection begins the
+  block is `available = false`; it is never a zero.
 
 ---
 

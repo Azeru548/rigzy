@@ -66,3 +66,35 @@ DEFAULT_HOUR_CAP = 1200
 DEFAULT_DAY_CAP = 12000
 
 USER_AGENT = "rigzy/0.1 (+https://rigzy.xyz)"
+
+# --------------------------------------------------------------------------- #
+# forward observation retention (P2)
+# --------------------------------------------------------------------------- #
+#: Rolling flow rows describe a window that ends at the observation, so they lose meaning fast.
+#: Fourteen days is the default; change it with ``FLOW_RETENTION_DAYS`` before enabling long runs.
+DEFAULT_FLOW_RETENTION_DAYS = 14
+
+#: Reserve rows are a sparse series with a longer useful life ("change since first observation").
+#: Ninety days is the default; change it with ``RESERVE_RETENTION_DAYS``.
+DEFAULT_RESERVE_RETENTION_DAYS = 90
+
+
+def _positive_int_env(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return value if value >= 1 else default
+
+
+def flow_retention_days() -> int:
+    """Days of rolling-flow rows to keep (``FLOW_RETENTION_DAYS``, default 30)."""
+    return _positive_int_env("FLOW_RETENTION_DAYS", DEFAULT_FLOW_RETENTION_DAYS)
+
+
+def reserve_retention_days() -> int:
+    """Days of reserve rows to keep (``RESERVE_RETENTION_DAYS``, default 365)."""
+    return _positive_int_env("RESERVE_RETENTION_DAYS", DEFAULT_RESERVE_RETENTION_DAYS)

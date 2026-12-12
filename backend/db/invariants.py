@@ -34,6 +34,7 @@ def check_invariants(conn: sqlite3.Connection) -> list[InvariantViolation]:
     violations.extend(_i7_candle_subject_resolves(conn))
     violations.extend(_i8_cohort_quartiles_only_when_computed(conn))
     violations.extend(_i9_inactivity_has_window_counts(conn))
+    violations.extend(_i10_candle_metrics_have_bucket_counts(conn))
     violations.extend(_computed_metrics_on_excluded_tokens(conn))
     return violations
 
@@ -186,6 +187,35 @@ def _i9_inactivity_has_window_counts(conn: sqlite3.Connection) -> list[Invariant
     ).fetchall()
     return [
         InvariantViolation("I9", f"inactivity_24h for {r['mint']} lacks observed/expected bucket counts")
+        for r in rows
+    ]
+
+
+def _i10_candle_metrics_have_bucket_counts(conn: sqlite3.Connection) -> list[InvariantViolation]:
+    """A COMPUTED candle-derived metric must retain the coverage behind the number (I10).
+
+    The window gate and the coverage gate are what separate "too young" and "bad data" from a
+    value, so a row that says COMPUTED without its bucket counts cannot be audited afterwards.
+    """
+    rows = conn.execute(
+        """
+        SELECT m.mint, m.metric FROM metric m
+        WHERE m.metric IN ('intraday_range','volatility','max_drawdown','time_to_peak')
+          AND m.status = 'COMPUTED'
+          AND (
+            NOT EXISTS (SELECT 1 FROM metric_component c
+                        WHERE c.mint = m.mint AND c.metric = m.metric AND c.horizon = m.horizon
+                          AND c.name = 'observed_buckets')
+            OR NOT EXISTS (SELECT 1 FROM metric_component c
+                        WHERE c.mint = m.mint AND c.metric = m.metric AND c.horizon = m.horizon
+                          AND c.name = 'expected_buckets')
+          )
+        """
+    ).fetchall()
+    return [
+        InvariantViolation(
+            "I10", f"{r['metric']} for {r['mint']} lacks observed/expected bucket counts"
+        )
         for r in rows
     ]
 

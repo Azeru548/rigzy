@@ -54,6 +54,21 @@ VOLUME_DECAY_MIN_AGE = 8 * DAY
 #: The days whose volume the decay metric records as components (spec §7.3).
 VOLUME_DAYS: tuple[int, ...] = (0, 1, 7, 30)
 
+#: The first closed day after launch: the window for intraday range and volatility (§7.7, §7.8).
+INTRADAY_WINDOW = DAY
+
+#: Drawdown and time-to-peak scan at most this much of the observed window (§7.9, §7.10).
+EXTREMUM_WINDOW = 7 * DAY
+
+#: Share of the buckets a window should hold that must be present before a value exists.
+CANDLE_MIN_COVERAGE = 0.9
+
+#: Floor on the buckets a drawdown/peak window must hold before it means anything.
+EXTREMUM_MIN_BUCKETS = 12
+
+#: A standard deviation needs at least this many hourly log returns to mean anything.
+VOLATILITY_MIN_RETURNS = 2
+
 COMPUTED = "COMPUTED"
 NOT_YET_ELAPSED = "NOT_YET_ELAPSED"
 INSUFFICIENT_WINDOW = "INSUFFICIENT_WINDOW"
@@ -74,10 +89,12 @@ STATUSES = (
 
 
 class CandleLike(Protocol):
-    """What the engine needs from a candle: a bucket, an open, a close and a volume."""
+    """What the engine needs from a candle: a bucket, its prices and its volume."""
 
     ts: int
     open: float | None
+    high: float | None
+    low: float | None
     close: float | None
     volume_usd: float | None
 
@@ -456,6 +473,376 @@ def series_mismatch(
 
 
 # --------------------------------------------------------------------------- #
+# §7.7–§7.10 candle-derived analytics (P1)
+#
+# All four metrics read the ``candle`` rows the observe job already stores. They add no request,
+# no endpoint and no credit. Each one has a fixed window, stated in its note, so a value can
+# always be traced to the buckets it came from. A missing bucket is never a zero: it lowers the
+# coverage, and coverage below the gate is ``GAP``; a window that is too young is a different
+# status, so "not enough history yet" is never reported as "bad data".
+# --------------------------------------------------------------------------- #
+def _entry_open(candles: Sequence[CandleLike], start: int) -> tuple[float | None, int | None]:
+    """``(open, bucket)`` of the first candle at or after ``start`` — the launch-hour entry."""
+    candle = next((c for c in candles if c.ts >= start), None)
+    if candle is None or candle.open is None:
+        return None, None
+    return float(candle.open), candle.ts
+
+
+def _bucket_counts(observed: int, expected: int) -> tuple[Component, Component]:
+    return (
+        Component("observed_buckets", float(observed)),
+        Component("expected_buckets", float(expected)),
+    )
+
+
+def _coverage_gap(observed: int, expected: int, what: str) -> MetricResult:
+    return MetricResult(
+        GAP,
+        note=(
+            f"{observed} of {expected} expected {what} present "
+            f"({observed / expected:.0%} < {CANDLE_MIN_COVERAGE:.0%}); treated as missing, not zero"
+        ),
+    )
+
+
+def intraday_range(
+    hourly: Sequence[CandleLike], *, launch_ts: int, now: int, available: bool = True
+) -> MetricResult:
+    """Observed high-low range of the first day, relative to the entry open (§7.7).
+
+    ``intraday_range := (max(high) - min(low)) / entry`` over the **24** hourly buckets
+    ``[hour_floor(t0), hour_floor(t0) + 24h)``. The end is exclusive on purpose: a bucket that
+    starts at ``hour_floor(t0) + 24h`` belongs to day 2, so the window holds 24 bucket starts
+    (``+0h … +23h``), not 25. ``entry`` is the same launch-hour open the price metrics use, so the
+    number is a multiple of the price a buyer could have paid at launch (``0.35`` means the day
+    traded in a range 35% of the entry price wide).
+
+    Gates: the last bucket of the window closes at ``hour_floor(t0) + 24h``, so from that instant
+    the window is complete; before it the status is ``NOT_YET_ELAPSED`` (a fact about the clock,
+    not about the data). A bucket without a usable high and low counts as unobserved; below
+    ``CANDLE_MIN_COVERAGE`` of the 24 expected buckets the result is ``GAP``.
+    """
+    start = hour_floor(launch_ts)
+    end = start + INTRADAY_WINDOW  # exclusive: 24 bucket starts
+    expected = INTRADAY_WINDOW // HOUR
+
+    if now < end:
+        return MetricResult(
+            NOT_YET_ELAPSED,
+            note=(
+                f"needs {_iso(end)} (the 24 buckets of the first day must close); "
+                f"now is {_iso(now)}"
+            ),
+        )
+    if not available:
+        return MetricResult(UNAVAILABLE, note="the required series request failed")
+
+    candles = _ordered(hourly)
+    if not candles:
+        return MetricResult(UNAVAILABLE, note="the series is empty")
+
+    entry, entry_ts = _entry_open(candles, start)
+    if entry is None:
+        return MetricResult(
+            UNAVAILABLE, note=f"no candle with an open at or after the launch bucket {_iso(start)}"
+        )
+    if entry <= MIN_ENTRY_BASIS:
+        return MetricResult(
+            UNDEFINED_BASIS,
+            note=(
+                f"entry open {entry!r} at {_iso(entry_ts or start)} is at or below "
+                f"{MIN_ENTRY_BASIS} — no price basis to divide by"
+            ),
+            components=(Component("entry", entry, entry_ts),),
+        )
+
+    usable = [
+        c
+        for c in candles
+        if start <= c.ts < end
+        and c.high is not None
+        and c.low is not None
+        and c.low > 0.0
+        and float(c.high) >= float(c.low)
+    ]
+    observed = len(usable)
+    components = (Component("entry", entry, entry_ts), *_bucket_counts(observed, expected))
+    if observed < expected * CANDLE_MIN_COVERAGE:
+        gap = _coverage_gap(observed, expected, "hourly buckets with a high and a low")
+        return MetricResult(gap.status, note=gap.note, components=components)
+
+    high_candle = max(usable, key=lambda c: float(c.high))
+    low_candle = min(usable, key=lambda c: float(c.low))
+    high, low = float(high_candle.high), float(low_candle.low)
+    return MetricResult(
+        COMPUTED,
+        value=(high - low) / entry,
+        bucket_ts=high_candle.ts,
+        note=(
+            f"high {high:.10g} at {_iso(high_candle.ts)}, low {low:.10g} at {_iso(low_candle.ts)}, "
+            f"entry {entry:.10g}: first 24h, {observed} of {expected} buckets"
+        ),
+        components=(
+            Component("entry", entry, entry_ts),
+            Component("high", high, high_candle.ts),
+            Component("low", low, low_candle.ts),
+            *_bucket_counts(observed, expected),
+        ),
+    )
+
+
+def volatility(
+    hourly: Sequence[CandleLike], *, launch_ts: int, now: int, available: bool = True
+) -> MetricResult:
+    """Population standard deviation of hourly log returns over the first day (§7.8).
+
+    ``r_i := ln(close_i / close_i-1)`` for closed buckets that are exactly one hour apart;
+    ``volatility := sqrt(sum((r_i - mean(r))^2) / n)``. This is **not annualised** and it is not
+    a price forecast: it states how widely the hourly return scattered inside the first day.
+
+    The window is the same 24 closed buckets as the range (``[B(t0), B(t0) + 24h)``), so a full
+    first day holds 23 returns between 24 closes. One extra close at ``B(t0) + 24h`` would add a
+    24th return and shift the measure; the boundary is therefore excluded and tested.
+
+    A hole in the series breaks the return that spans it, so a hole lowers the return count and
+    the result becomes ``GAP`` below the coverage gate. A zero or absent close is skipped for the
+    same reason — an absent close is not a zero return.
+    """
+    start = hour_floor(launch_ts)
+    end = start + INTRADAY_WINDOW  # exclusive: 24 bucket starts
+    expected = INTRADAY_WINDOW // HOUR
+    expected_returns = max(0, expected - 1)
+
+    if now < end:
+        return MetricResult(
+            NOT_YET_ELAPSED,
+            note=(
+                f"needs {_iso(end)} (the 24 buckets of the first day must close); "
+                f"now is {_iso(now)}"
+            ),
+        )
+    if not available:
+        return MetricResult(UNAVAILABLE, note="the required series request failed")
+
+    candles = _ordered(hourly)
+    if not candles:
+        return MetricResult(UNAVAILABLE, note="the series is empty")
+
+    samples = [
+        c
+        for c in candles
+        if start <= c.ts < end and c.close is not None and float(c.close) > 0.0
+    ]
+    returns = [
+        _log_return(samples[index - 1], samples[index])
+        for index in range(1, len(samples))
+        if samples[index].ts - samples[index - 1].ts == HOUR
+    ]
+    returns = [value for value in returns if value is not None]
+    observed = len(samples)
+    components = _bucket_counts(observed, expected)
+
+    if observed < expected * CANDLE_MIN_COVERAGE:
+        gap = _coverage_gap(observed, expected, "hourly buckets with a close")
+        return MetricResult(gap.status, note=gap.note, components=components)
+    if len(returns) < expected_returns * CANDLE_MIN_COVERAGE:
+        gap = _coverage_gap(len(returns), expected_returns, "hourly log returns")
+        return MetricResult(gap.status, note=gap.note, components=components)
+    if len(returns) < VOLATILITY_MIN_RETURNS:
+        return MetricResult(
+            INSUFFICIENT_WINDOW,
+            note=(
+                f"{len(returns)} hourly log returns so far; at least "
+                f"{VOLATILITY_MIN_RETURNS} are needed"
+            ),
+            components=components,
+        )
+
+    mean = sum(returns) / len(returns)
+    variance = sum((value - mean) ** 2 for value in returns) / len(returns)
+    sigma = variance**0.5
+    return MetricResult(
+        COMPUTED,
+        value=sigma,
+        bucket_ts=samples[-1].ts,
+        note=(
+            f"population standard deviation of {len(returns)} hourly log returns in the first "
+            f"day (mean {mean:+.6g}); not annualised, from {observed} of {expected} buckets"
+        ),
+        components=(
+            Component("returns", float(len(returns)), samples[-1].ts),
+            Component("mean_return", mean, samples[-1].ts),
+            *_bucket_counts(observed, expected),
+        ),
+    )
+
+
+def _log_return(previous: CandleLike, current: CandleLike) -> float | None:
+    """``ln(current.close / previous.close)``, or ``None`` when a price is unusable."""
+    if previous.close is None or current.close is None:
+        return None
+    a, b = float(previous.close), float(current.close)
+    if a <= 0.0 or b <= 0.0:
+        return None
+    from math import log
+
+    return log(b / a)
+
+
+def _extremum_samples(
+    hourly: Sequence[CandleLike], *, launch_ts: int, now: int
+) -> tuple[list[CandleLike], int, int, int]:
+    """The closed-bucket window shared by drawdown and time-to-peak.
+
+    Returns ``(samples, expected, start, cap)`` for the half-open window
+    ``[hour_floor(t0), min(hour_floor(t0) + 7d, one hour after the last closed bucket))``.
+    Half-open at both limits, like the first-day window: 7 days is 168 hourly buckets, and a
+    bucket that starts at ``hour_floor(t0) + 7d`` belongs to day 8. The current, still-open bucket
+    is excluded, so a peak can never move after the fact for the same closed data.
+    """
+    start = hour_floor(launch_ts)
+    last_closed_start = ((now - HOUR) // HOUR) * HOUR
+    cap = min(start + EXTREMUM_WINDOW, last_closed_start + HOUR)
+    expected = ((cap - start) // HOUR) if cap > start else 0
+    samples = [
+        c
+        for c in _ordered(hourly)
+        if start <= c.ts < cap and c.close is not None and float(c.close) > 0.0
+    ]
+    return samples, expected, start, cap
+
+
+def max_drawdown(
+    hourly: Sequence[CandleLike], *, launch_ts: int, now: int, available: bool = True
+) -> MetricResult:
+    """Largest peak-to-subsequent-trough decline over the observed window (§7.9).
+
+    Scan the closed hourly closes from launch; keep the highest close seen so far and record
+    ``close / peak - 1`` at every later bucket. The value is the smallest such ratio, so it is
+    **negative or zero**: ``-0.62`` means a holder who bought the peak lost 62% at the worst
+    point that followed it. A peak must precede its trough by construction.
+
+    The window is capped at 168 closed hourly buckets (7 days) and grows until then, so the value
+    is the drawdown of the window the note names, not of the token's whole life. Fewer than 12
+    closed buckets is
+    ``INSUFFICIENT_WINDOW``; coverage below the gate is ``GAP``; a monotonically rising window is
+    ``COMPUTED`` at ``0.0`` (no decline was observed — that is a measurement, not a missing one).
+    """
+    samples, expected, start, cap = _extremum_samples(hourly, launch_ts=launch_ts, now=now)
+
+    if expected < EXTREMUM_MIN_BUCKETS:
+        return MetricResult(
+            INSUFFICIENT_WINDOW,
+            note=(
+                f"{expected} closed hourly buckets so far; at least "
+                f"{EXTREMUM_MIN_BUCKETS} are needed"
+            ),
+            components=_bucket_counts(len(samples), expected),
+        )
+    if not available:
+        return MetricResult(
+            UNAVAILABLE,
+            note="the required series request failed",
+            components=_bucket_counts(len(samples), expected),
+        )
+
+    components = _bucket_counts(len(samples), expected)
+    if len(samples) < expected * CANDLE_MIN_COVERAGE:
+        gap = _coverage_gap(len(samples), expected, "hourly buckets with a close")
+        return MetricResult(gap.status, note=gap.note, components=components)
+
+    peak = samples[0]
+    worst = 0.0
+    worst_peak = samples[0]
+    worst_trough = samples[0]
+    for candle in samples:
+        close = float(candle.close)
+        if close > float(peak.close):
+            peak = candle
+        decline = close / float(peak.close) - 1.0
+        if decline < worst:
+            worst, worst_peak, worst_trough = decline, peak, candle
+
+    window_seconds = max(0, cap - start)
+    return MetricResult(
+        COMPUTED,
+        value=worst,
+        bucket_ts=worst_trough.ts,
+        note=(
+            f"peak {float(worst_peak.close):.10g} at {_iso(worst_peak.ts)} -> trough "
+            f"{float(worst_trough.close):.10g} at {_iso(worst_trough.ts)} over "
+            f"{window_seconds // HOUR}h ({len(samples)} of {expected} buckets)"
+        ),
+        components=(
+            Component("peak", float(worst_peak.close), worst_peak.ts),
+            Component("trough", float(worst_trough.close), worst_trough.ts),
+            Component("window_seconds", float(window_seconds), start),
+            *_bucket_counts(len(samples), expected),
+        ),
+    )
+
+
+def time_to_peak(
+    hourly: Sequence[CandleLike], *, launch_ts: int, now: int, available: bool = True
+) -> MetricResult:
+    """Elapsed seconds from launch to the highest observed close (§7.10).
+
+    ``time_to_peak := bucket_ts(argmax(close)) - t0`` over the same closed window as the
+    drawdown, floored at ``0`` (a launch inside the launch hour can make the peak bucket start
+    before ``t0``). Ties keep the **earliest** bucket, so the value is deterministic.
+
+    The number is a duration of the observed window, not a prediction of when the token will
+    peak: after 168 closed hourly buckets (7 days) it stops changing, and before 12 closed buckets
+    it is ``INSUFFICIENT_WINDOW``.
+    """
+    samples, expected, start, cap = _extremum_samples(hourly, launch_ts=launch_ts, now=now)
+
+    if expected < EXTREMUM_MIN_BUCKETS:
+        return MetricResult(
+            INSUFFICIENT_WINDOW,
+            note=(
+                f"{expected} closed hourly buckets so far; at least "
+                f"{EXTREMUM_MIN_BUCKETS} are needed"
+            ),
+            components=_bucket_counts(len(samples), expected),
+        )
+    if not available:
+        return MetricResult(
+            UNAVAILABLE,
+            note="the required series request failed",
+            components=_bucket_counts(len(samples), expected),
+        )
+
+    components = _bucket_counts(len(samples), expected)
+    if len(samples) < expected * CANDLE_MIN_COVERAGE:
+        gap = _coverage_gap(len(samples), expected, "hourly buckets with a close")
+        return MetricResult(gap.status, note=gap.note, components=components)
+
+    peak = samples[0]
+    for candle in samples:
+        if float(candle.close) > float(peak.close):
+            peak = candle
+    elapsed = max(0, peak.ts - launch_ts)
+    window_seconds = max(0, cap - start)
+    return MetricResult(
+        COMPUTED,
+        value=float(elapsed),
+        bucket_ts=peak.ts,
+        note=(
+            f"highest close {float(peak.close):.10g} at {_iso(peak.ts)}, {elapsed}s after "
+            f"launch, within a {window_seconds // HOUR}h observed window "
+            f"({len(samples)} of {expected} buckets); not a forecast"
+        ),
+        components=(
+            Component("peak", float(peak.close), peak.ts),
+            Component("window_seconds", float(window_seconds), start),
+            *_bucket_counts(len(samples), expected),
+        ),
+    )
+
+
+# --------------------------------------------------------------------------- #
 # formatting
 # --------------------------------------------------------------------------- #
 def _iso(epoch: int) -> str:
@@ -465,14 +852,18 @@ def _iso(epoch: int) -> str:
 
 
 __all__ = [
+    "CANDLE_MIN_COVERAGE",
     "COMPUTED",
     "Component",
     "DAY",
+    "EXTREMUM_MIN_BUCKETS",
+    "EXTREMUM_WINDOW",
     "GAP",
     "HOUR",
     "INACTIVITY_MIN_BUCKETS",
     "INACTIVITY_MIN_COVERAGE",
     "INSUFFICIENT_WINDOW",
+    "INTRADAY_WINDOW",
     "MISMATCH_TOLERANCE",
     "MIN_ENTRY_BASIS",
     "MetricResult",
@@ -483,14 +874,19 @@ __all__ = [
     "STATUSES",
     "UNAVAILABLE",
     "UNDEFINED_BASIS",
+    "VOLATILITY_MIN_RETURNS",
     "VOLUME_DAYS",
     "VOLUME_DECAY_MIN_AGE",
     "day_floor",
     "entry_bucket_partial",
     "hour_floor",
     "inactivity_24h",
+    "intraday_range",
+    "max_drawdown",
     "price_change",
     "price_changes",
     "series_mismatch",
+    "time_to_peak",
+    "volatility",
     "volume_decay",
 ]

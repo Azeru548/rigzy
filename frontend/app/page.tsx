@@ -8,7 +8,6 @@ export default function HomePage() {
   return (
     <main>
       <section className={`shell ${styles.hero}`}>
-        <p className="eyebrow">Solana launch intelligence</p>
         <h1 className={styles.title}>
           Every launch, measured against launches like it.
         </h1>
@@ -26,7 +25,6 @@ export default function HomePage() {
 
       <section className={`shell ${styles.steps}`} aria-labelledby="how">
         <div>
-          <p className="eyebrow">Method</p>
           <h2 id="how" className={styles.h2}>
             How Rigzy benchmarks a launch
           </h2>
@@ -71,7 +69,6 @@ export default function HomePage() {
 
       <section className={`shell ${styles.limits}`} aria-labelledby="not">
         <div>
-          <p className="eyebrow">Scope</p>
           <h2 id="not" className={styles.h2}>
             What this is not
           </h2>

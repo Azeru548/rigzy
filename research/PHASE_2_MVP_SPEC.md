@@ -50,9 +50,9 @@ granularity, alerts, charts beyond a simple series, mobile app, i18n.
 | R3 | Canonical launch pool = earliest `pool_created_at`, tie-break highest 24h volume, then address ascending. | single function `resolve_canonical_pool()`; Phase 1 §4.4 |
 | R4 | Sibling pools (≤24h after launch) and expansion pools (>24h) are preserved as market history, never as new launch events. | `pool.relation` |
 | R5 | Never identify or group tokens by symbol. | review gate |
-| R6 | Current `reserve_in_usd` is never used as, or converted into, historical/initial liquidity. | no column named `liquidity` anywhere; `pool.reserve_usd_current` is display-only |
-| R7 | No liquidity retention metric. | metric enum has no such member |
-| R8 | No historical buy/sell or trade-count retention. | metric enum |
+| R6 | Current `reserve_in_usd` is never used as, or converted into, historical/initial liquidity. **Amended in P2:** a *forward* reserve observation is stored each time a feed already returns one (`pool_reserve`), and may be compared only with later observations from the same series. No value exists before collection began, none is extrapolated backwards, and the series is not initial liquidity. | no column named `liquidity` anywhere; `pool.reserve_usd_current` stays display-only; `pool_reserve` is an observation log keyed by `(pool_address, observed_ts)` |
+| R7 | No liquidity retention metric. | metric enum has no such member; the reserve display is a change between two observations, labelled as such |
+| R8 | No historical buy/sell or trade-count retention. **Amended in P2:** the source's own rolling windows (`m5…h24`) are stored as observations (`pool_flow_snapshot`) at the instant the body was fetched. Individual trades are still not fetched or reconstructed, and a rolling window is never presented as a launch-window value. | no `trades` call; `pool_flow_snapshot` stores window counts only |
 | R9 | Only endpoints exercised in Phase 0/1 or Phase 2 pre-build may be called. | `ENDPOINTS` allowlist module; CI test asserts no other path is constructed |
 | R10 | A failed request never becomes a zero, a null-as-zero, or a silent gap. | `status` enum on every metric (§7) |
 | R11 | Source timestamps and retrieval timestamps are stored separately. | `bucket_ts`/`created_at` vs `retrieved_at` |
@@ -357,6 +357,87 @@ mismatch := max over overlapping hourly buckets of |pool_close - token_close| / 
 When true: `metric.series_scope` switches to `pool`, `token.flags += "series_mismatch"`, and the token's
 confidence drops one level. `[VERIFIED]` 2/8 tokens in the pre-build triggered a >0 deviation but only at
 0.65% — the 1% gate keeps them on the token series.
+
+### 7.7 Intraday range
+
+```
+entry    := open( first hourly candle with ts >= B(t0) )            series_scope per §7.6
+buckets  := hourly candles with B(t0) <= ts < B(t0) + 24h           exactly 24 buckets
+intraday_range := (max(high) - min(low)) / entry                     unit: ratio (0..∞)
+```
+
+The window is half-open. `B(t0) + 24h` itself is the first bucket of day 2 and is **not** included;
+a 25-bucket reading would add an hour that belongs to the next day. The gate follows the bucket,
+not the launch second: the 24th bucket closes at `B(t0) + 24h`, so that instant is when the value
+exists.
+
+| Condition | Status |
+|---|---|
+| `now < B(t0) + 24h` | `NOT_YET_ELAPSED` |
+| `entry` absent | `UNAVAILABLE` |
+| `entry <= 1e-8` | `UNDEFINED_BASIS` |
+| fewer than 0.9 × 24 buckets with a usable high and low | `GAP` |
+| fetch failed / empty series | `UNAVAILABLE` |
+
+The value states how wide the first day traded, as a multiple of the launch-hour open. Highs and lows
+come from the stored candles; a bucket without them counts as unobserved, never as a zero-width range.
+
+### 7.8 Volatility (not annualised)
+
+```
+r_i := ln(close_i / close_i-1)     for closed buckets exactly 1h apart in the first 24h
+volatility := sqrt( sum((r_i - mean(r))^2) / n )                     unit: ratio (hourly)
+```
+
+A complete first day holds 24 closes and therefore **23** returns. The close at `B(t0) + 24h` is
+outside the window: adding it would create a 24th return and shift the measure.
+
+This is the **population** standard deviation of hourly log returns. It is **not annualised** and it is
+not a forecast of future price movement; the stored note says so, and the API label says `per hour`.
+
+| Condition | Status |
+|---|---|
+| `now < B(t0) + 24h` | `NOT_YET_ELAPSED` |
+| fewer than 0.9 × 24 buckets with a positive close | `GAP` |
+| fewer than 0.9 × 23 hourly log returns | `GAP` |
+| fewer than 2 returns | `INSUFFICIENT_WINDOW` |
+| fetch failed | `UNAVAILABLE` |
+
+A hole breaks the return that spans it: the engine never turns a 2-hour change into a 1-hour return.
+
+### 7.9 Maximum drawdown
+
+```
+buckets := closed hourly candles with B(t0) <= ts < min(B(t0) + 7d, one hour after the last closed bucket)
+max_drawdown := min over buckets of ( close_i / max(close_0..close_i) - 1 )    unit: ratio (<= 0)
+```
+
+The cap is 168 buckets (7 days). `B(t0) + 7d` is the first bucket of day 8 and is excluded, exactly
+as `B(t0) + 24h` is excluded above. The most recent bucket is the last **closed** one; the still-open
+bucket is never read, so a peak cannot move after the fact for the same closed data.
+
+A peak always precedes its trough by construction. `0.0` is a real result: the window was measured and
+no decline was observed.
+
+| Condition | Status |
+|---|---|
+| fewer than 12 closed buckets | `INSUFFICIENT_WINDOW` |
+| fewer than 0.9 × expected buckets with a close | `GAP` |
+| fetch failed | `UNAVAILABLE` |
+
+The window is capped at 7 days and grows until then, so a value is always the drawdown of the window
+its `note` names — never a claim about the token's whole life. The still-open bucket is excluded.
+
+### 7.10 Time to peak
+
+```
+time_to_peak := bucket_ts( argmax(close) ) - t0      floored at 0          unit: seconds
+```
+
+Same window and gates as §7.9. Ties keep the earliest bucket, so the value is deterministic. A launch
+inside the launch hour can put the peak bucket start before `t0`, which floors to `0` rather than a
+negative duration. The value stops changing after 7 days; it is a description of observed data, not a
+prediction.
 
 ---
 

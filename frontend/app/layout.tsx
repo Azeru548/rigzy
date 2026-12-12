@@ -21,8 +21,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className={`shell ${styles.inner}`}>
             <Link href="/" className={styles.brand}>
               Rigzy
+              <small>Launch intelligence</small>
             </Link>
             <span className={styles.tagline}>Less hype. More evidence.</span>
+            <span className={styles.headerMeta}>Solana · On-chain candles</span>
           </div>
         </header>
         {children}

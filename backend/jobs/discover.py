@@ -45,6 +45,7 @@ from typing import Callable, Iterator
 
 from backend.config import DEFAULT_DAY_CAP, DEFAULT_HOUR_CAP, db_path
 from backend.db.migrate import init_db
+from backend.jobs.flow import record_observations
 from backend.jobs.runlog import claim_run_id
 from backend.jobs.pool_records import (
     PAGE_SIZE,
@@ -157,6 +158,8 @@ class DiscoveryResult:
             f" other_exclusion {cls.get('other_exclusion', 0)}",
             f"  api calls      {c.get('calls', 0)} (cache hits {c.get('cache_hits', 0)})"
             f" budget={'exhausted' if c.get('budget_exhausted') else 'ok'}",
+            f"  observations   {c.get('flow_inserted', 0)} flow, {c.get('reserve_inserted', 0)}"
+            f" reserve ({c.get('flow_skipped_no_pool', 0)} skipped, {c.get('flow_failed', 0)} failed)",
             f"  duration       {(self.finished_at - self.started_at)}s",
         ]
         if c.get("frequency_majors"):
@@ -564,6 +567,10 @@ def run_discovery(
         "budget_exhausted": False,
         "dry_run": options.dry_run,
         "frequency_majors": [],
+        "flow_inserted": 0,
+        "reserve_inserted": 0,
+        "flow_skipped_no_pool": 0,
+        "flow_failed": 0,
     }
     result = DiscoveryResult(
         run_id=run_id,
@@ -687,6 +694,19 @@ def run_discovery(
                     classification.anchor_mint
                     for _, classification in entries
                     if classification.anchor_mint
+                )
+                # P2: record the rolling flow and reserve values this same body carries. The
+                # call is guarded and its own transaction, so a failure cannot undo the page.
+                observed_ts = (
+                    int(page.response.fetched_at) if page.response is not None else started
+                )
+                record_observations(
+                    conn,
+                    page.items,
+                    source=source,
+                    observed_ts=observed_ts,
+                    retrieved_at=started,
+                    counters=counters,
                 )
 
             for key in ("pools_inserted", "pools_updated", "tokens_inserted", "tokens_updated"):

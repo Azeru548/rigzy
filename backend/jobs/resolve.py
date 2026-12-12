@@ -51,6 +51,7 @@ from pathlib import Path
 
 from backend.config import DEFAULT_DAY_CAP, DEFAULT_HOUR_CAP, db_path
 from backend.db.migrate import init_db
+from backend.jobs.flow import record_observations
 from backend.jobs.canonical import (
     PoolCandidate,
     classify_relations,
@@ -213,6 +214,8 @@ class ResolveResult:
             f" LOW {conf.get('LOW', 0)}",
             f"  api calls      {c.get('api_calls', 0)} (cache hits {c.get('cache_hits', 0)})"
             f" budget={'exhausted' if c.get('budget_exhausted') else 'ok'}",
+            f"  observations   {c.get('flow_inserted', 0)} flow, {c.get('reserve_inserted', 0)}"
+            f" reserve ({c.get('flow_skipped_no_pool', 0)} skipped, {c.get('flow_failed', 0)} failed)",
             f"  duration       {self.finished_at - self.started_at}s",
         ]
         if self.error:
@@ -602,10 +605,16 @@ def select_work(conn: sqlite3.Connection, options: ResolveOptions) -> list[str]:
 
 def _fetch_pool_list(
     api: CoinGeckoOnchain, mint: str, *, max_pages: int, now: int
-) -> tuple[list[PoolRecord], list[RejectedPool], int, bool]:
-    """Page ``tokens/{mint}/pools``. Returns records, rejects, pages fetched, truncated."""
+) -> tuple[list[PoolRecord], list[RejectedPool], int, bool, list[tuple[list, int]]]:
+    """Page ``tokens/{mint}/pools``.
+
+    Returns records, rejects, pages fetched, truncated, and the raw bodies for the forward
+    observation writer, each paired with the instant the body was fetched (the observation
+    clock the rolling windows describe).
+    """
     records: list[PoolRecord] = []
     rejects: list[RejectedPool] = []
+    bodies: list[tuple[list, int]] = []
     pages = 0
     truncated = False
     for page_index in range(1, max_pages + 1):
@@ -615,13 +624,15 @@ def _fetch_pool_list(
         page_records, page_rejects = parse_page(
             body, source="token_pools", page_index=page_index, now=now
         )
+        fetched_at = int(page.response.fetched_at) if page.response is not None else now
+        bodies.append((page.items, fetched_at))
         records.extend(page_records)
         rejects.extend(page_rejects)
         if len(page.items) < PAGE_SIZE:
             break
         if page_index == max_pages:
             truncated = True
-    return records, rejects, pages, truncated
+    return records, rejects, pages, truncated, bodies
 
 
 # --------------------------------------------------------------------------- #
@@ -666,6 +677,10 @@ def run_resolution(
         "budget_exhausted": False,
         "dry_run": options.dry_run,
         "outcomes": {},
+        "flow_inserted": 0,
+        "reserve_inserted": 0,
+        "flow_skipped_no_pool": 0,
+        "flow_failed": 0,
     }
     result = ResolveResult(
         run_id=run_id,
@@ -715,7 +730,7 @@ def run_resolution(
             continue
 
         try:
-            records, rejects, pages, truncated = _fetch_pool_list(
+            records, rejects, pages, truncated, bodies = _fetch_pool_list(
                 api, mint, max_pages=options.max_pages, now=started
             )
         except BudgetExhausted as exc:
@@ -800,6 +815,18 @@ def run_resolution(
             try:
                 outcome = _apply_plan(conn, plan, now=started)
                 result.mints.append(outcome)
+                # P2: the same bodies carry rolling flow and reserve values. Written after the
+                # resolution transaction, in their own guarded transaction, so a collection
+                # failure can never roll the pool rows back.
+                for items, fetched_at in bodies:
+                    record_observations(
+                        conn,
+                        items,
+                        source="token_pools",
+                        observed_ts=fetched_at,
+                        retrieved_at=started,
+                        counters=counters,
+                    )
             except sqlite3.Error as exc:
                 counters["outcomes"][mint] = "write_failed"
                 result.mints.append(
