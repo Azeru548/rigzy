@@ -13,6 +13,8 @@ import {
   type CrossPoolBlock,
   type FlowBlock,
   type Metric,
+  type OutcomeBenchmark,
+  type OutcomesBlock,
   type TokenDetail,
   type TokenMetrics,
 } from "@/lib/api";
@@ -353,6 +355,97 @@ function CrossPoolSection({ block }: { block: CrossPoolBlock }) {
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+function outcomeValue(unit: string, value: number | null): string {
+  if (value === null) return "\u2014";
+  if (unit === "seconds") return formatAge(value);
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+function outcomeStatus(entry: OutcomeBenchmark): string {
+  if (entry.status === "COMPUTED") return "percentile shown";
+  if (entry.status === "ACCUMULATING") {
+    return `accumulating (${entry.n_computed} of ${entry.peers_required} peers)`;
+  }
+  if (entry.status === "INSUFFICIENT_SAMPLE") {
+    return `too few peers (${entry.n_computed} measured of ${entry.n_peers})`;
+  }
+  return "not measured for this token";
+}
+
+function OutcomesSection({ block }: { block: OutcomesBlock }) {
+  return (
+    <section className={styles.section} aria-labelledby="outcomes">
+      <div className={styles.sectionHead}>
+        <h2 id="outcomes">Historical benchmarking</h2>
+        <p>
+          This token&apos;s measured outcomes next to launches at the same stage. Each metric is
+          compared in one window only. Peers share the launch day, DEX and quote asset when there
+          are enough of them; otherwise the group widens to the launch week or month, and the level
+          used is shown. A percentile of 60 means 60% of comparable launches had a lower value.
+          This is a description of the past, not a forecast.
+        </p>
+      </div>
+
+      {!block.available ? (
+        <p className={styles.entryNote}>
+          No percentile can be shown yet{block.benchmarks[0] ? `: ${block.benchmarks[0].coverage_note}.` : "."}{" "}
+          Peer counts and reasons are listed below. A missing comparison is not a zero.
+        </p>
+      ) : null}
+
+      <div className={styles.components}>
+        <div>
+          <span className={styles.componentLabel}>Token against its cohort</span>
+          <ul>
+            {block.benchmarks.map((entry) => (
+              <li key={entry.key} className={styles.outcomeRow}>
+                <div className={styles.outcomeHead}>
+                  <span>{entry.label}</span>
+                  <span className="mono">{outcomeValue(entry.unit, entry.value)}</span>
+                </div>
+                <p className={styles.outcomeDetail}>
+                  {outcomeStatus(entry)}
+                  {entry.status === "COMPUTED" && entry.p50 !== null ? (
+                    <>
+                      {" · "}median {outcomeValue(entry.unit, entry.p50)}
+                      {" · "}p25–p75 {outcomeValue(entry.unit, entry.p25)} to{" "}
+                      {outcomeValue(entry.unit, entry.p75)}
+                      {" · "}percentile {Math.round((entry.percentile ?? 0) * 100)}
+                      {" · "}{entry.n_computed} peers
+                    </>
+                  ) : null}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <span className={styles.componentLabel}>How to read this</span>
+          <p className={styles.entryNote}>{block.note}.</p>
+          <ul>
+            <li>
+              <span>minimum peers</span>
+              <span className="mono">20 measured launches</span>
+            </li>
+            <li>
+              <span>self</span>
+              <span className="mono">always excluded from the cohort</span>
+            </li>
+            <li>
+              <span>missing values</span>
+              <span className="mono">excluded, never counted as zero</span>
+            </li>
+            <li>
+              <span>cohort window</span>
+              <span className="mono">launch day, then week, then month</span>
+            </li>
+          </ul>
+        </div>
+      </div>
     </section>
   );
 }
@@ -698,6 +791,7 @@ export default async function TokenPage({ params }: PageProps) {
 
       {detail.flow ? <FlowSection flow={detail.flow} /> : null}
       {detail.cross_pool ? <CrossPoolSection block={detail.cross_pool} /> : null}
+      {detail.outcomes ? <OutcomesSection block={detail.outcomes} /> : null}
 
       <section className={styles.section} aria-labelledby="cohort">
         <div className={styles.sectionHead}>
@@ -705,7 +799,9 @@ export default async function TokenPage({ params }: PageProps) {
           <p>
             Percentile is (peers below + half the peers equal) divided by the peer count. At least{" "}
             {benchmarks.rules.peer_minimum} comparable launches are needed. Initial liquidity is
-            never a matching key.
+            never a matching key. This section reads the frozen hourly snapshot; Historical
+            benchmarking above ranks the same price series from the current stored values, so the
+            two peer counts can differ.
           </p>
         </div>
         <CohortPanel slots={benchmarks.horizons} />
@@ -756,7 +852,7 @@ export default async function TokenPage({ params }: PageProps) {
       <section className={styles.section} aria-labelledby="pool">
         <div className={styles.sectionHead}>
           <h2 id="pool">Canonical launch pool</h2>
-          <p>One pool per mint. Sibling and expansion pools are counted but never merged into a metric.</p>
+          <p>The earliest pool of this mint. It is the scope of every core metric above; sibling and expansion pools are never folded into those values.</p>
         </div>
         {pool ? (
           <>

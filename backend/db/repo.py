@@ -195,6 +195,30 @@ SELECT
     WHERE p.mint = :mint) AS pools_with_observations
 """
 
+#: Every eligible token's row for the eight P4 metrics, whatever its status.
+#:
+#: Non-COMPUTED rows are kept on purpose: they are how the API counts the launches that could not
+#: be ranked. Only tokens that pass the same eligibility gate as the cohort job are read.
+OUTCOME_OBSERVATIONS_SQL = """
+SELECT m.mint, m.metric, m.horizon, m.status, m.value,
+       t.launch_day, p.dex, p.quote_class
+FROM metric m
+JOIN token t ON t.mint = m.mint
+JOIN pool p ON p.address = t.canonical_pool AND p.relation = 'canonical'
+WHERE t.state <> 'EXCLUDED'
+  AND t.identity_confidence IN ('HIGH', 'MEDIUM')
+  AND (
+    (m.metric = 'price_change' AND m.horizon IN ('1h','6h','24h','7d'))
+    OR (m.metric IN ('intraday_range','max_drawdown','volatility','time_to_peak')
+        AND m.horizon = '')
+  )
+  -- The widest cohort rung is the launch month, so no other month can be a peer.
+  AND (:launch_day IS NULL OR t.launch_day BETWEEN
+        date(:launch_day, 'start of month')
+        AND date(:launch_day, 'start of month', '+1 month', '-1 day'))
+ORDER BY m.metric, m.horizon, m.mint
+"""
+
 COUNTS_SQL = """
 SELECT
   (SELECT count(*) FROM token)    AS tokens,
@@ -300,6 +324,20 @@ def cross_pool_coverage(conn: sqlite3.Connection, mint: str) -> dict:
     """Total pools of the mint and how many ever produced a flow observation."""
     row = conn.execute(CROSS_POOL_COVERAGE_SQL, {"mint": mint}).fetchone()
     return {key: int(row[key] or 0) for key in row.keys()}
+
+
+def outcome_observations(
+    conn: sqlite3.Connection, launch_day: str | None = None
+) -> list[dict]:
+    """Eligible tokens' rows for the P4 metrics, with the cohort dimensions of each token.
+
+    ``launch_day`` narrows the read to the subject's launch month, the widest rung of the P4
+    ladder. Without it every eligible row is returned (used by tests and diagnostics).
+    """
+    return [
+        dict(row)
+        for row in conn.execute(OUTCOME_OBSERVATIONS_SQL, {"launch_day": launch_day}).fetchall()
+    ]
 
 
 def size_mb(conn: sqlite3.Connection) -> float:

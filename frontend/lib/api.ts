@@ -197,6 +197,42 @@ export interface CrossPoolBlock {
   note: string;
 }
 
+export interface OutcomeBenchmark {
+  key: string;
+  metric: string;
+  horizon: string;
+  label: string;
+  unit: string;
+  window_seconds: number;
+  stage: string;
+  status: "COMPUTED" | "INSUFFICIENT_SAMPLE" | "ACCUMULATING" | "UNAVAILABLE";
+  subject_status: string;
+  value: number | null;
+  percentile: number | null;
+  level: string | null;
+  cell_key: string | null;
+  window_start: string | null;
+  window_end: string | null;
+  n_peers: number;
+  n_computed: number;
+  peers_required: number;
+  peer_coverage: number | null;
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+  p90: number | null;
+  min_value: number | null;
+  max_value: number | null;
+  excluded_by_status: Record<string, number>;
+  coverage_note: string;
+}
+
+export interface OutcomesBlock {
+  available: boolean;
+  benchmarks: OutcomeBenchmark[];
+  note: string;
+}
+
 export interface TokenDetail {
   token: TokenIdentity;
   canonical_pool: CanonicalPool | null;
@@ -205,6 +241,7 @@ export interface TokenDetail {
   freshness: Freshness;
   flow: FlowBlock | null;
   cross_pool: CrossPoolBlock | null;
+  outcomes: OutcomesBlock | null;
 }
 
 export type Metric =

@@ -241,6 +241,52 @@ class CrossPoolBlock(BaseModel):
     note: str = ""
 
 
+class OutcomeBenchmark(BaseModel):
+    """One metric compared with historical launches at the same stage.
+
+    ``status`` is ``COMPUTED`` only when a percentile exists. Otherwise it is
+    ``INSUFFICIENT_SAMPLE``/``ACCUMULATING`` (the subject is measured, the peers are too few) or
+    ``UNAVAILABLE`` (the subject itself has no measured value). ``excluded_by_status`` counts the
+    comparable launches that could not enter the distribution, so a small sample is explainable.
+    """
+
+    key: str
+    metric: str
+    horizon: str
+    label: str
+    unit: str
+    window_seconds: int
+    stage: str
+    status: str
+    subject_status: str
+    value: float | None = None
+    percentile: float | None = None
+    level: str | None = None
+    cell_key: str | None = None
+    window_start: str | None = None
+    window_end: str | None = None
+    n_peers: int = 0
+    n_computed: int = 0
+    peers_required: int = 0
+    peer_coverage: float | None = None
+    p25: float | None = None
+    p50: float | None = None
+    p75: float | None = None
+    p90: float | None = None
+    min_value: float | None = None
+    max_value: float | None = None
+    excluded_by_status: dict[str, int] = Field(default_factory=dict)
+    coverage_note: str = ""
+
+
+class OutcomesBlock(BaseModel):
+    """Historical outcome benchmarks of one token. Descriptive, never predictive."""
+
+    available: bool
+    benchmarks: list[OutcomeBenchmark] = Field(default_factory=list)
+    note: str = ""
+
+
 class TokenDetailResponse(BaseModel):
     token: TokenIdentity
     canonical_pool: CanonicalPool | None = None
@@ -249,6 +295,7 @@ class TokenDetailResponse(BaseModel):
     freshness: Freshness
     flow: FlowBlock | None = None
     cross_pool: CrossPoolBlock | None = None
+    outcomes: OutcomesBlock | None = None
 
 
 class Metric(BaseModel):

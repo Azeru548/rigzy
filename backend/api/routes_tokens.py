@@ -35,6 +35,7 @@ from backend.api.schemas import (
     IntradayRangeBlock,
     Metric,
     MetricsResponse,
+    OutcomesBlock,
     PoolBreakdown,
     PriceChangeBlock,
     Quartiles,
@@ -47,7 +48,13 @@ from backend.api.schemas import (
 )
 from backend.db import repo
 from backend.engine import cross_pool as cross_pool_engine
-from backend.engine.cohorts import COHORT_HORIZONS, MIN_7D_PEERS, MIN_PERCENTILE_PEERS
+from backend.engine import outcomes as outcomes_engine
+from backend.engine.cohorts import (
+    COHORT_HORIZONS,
+    MIN_7D_PEERS,
+    MIN_PERCENTILE_PEERS,
+    Observation,
+)
 from backend.engine.cohorts import age_bucket as bucket_for_age
 from backend.engine.metrics import HOUR, PRICE_HORIZONS
 from backend.sources.endpoints import InvalidIdentifier, validate_identifier
@@ -236,6 +243,57 @@ def _cross_pool(conn: sqlite3.Connection, row: dict) -> CrossPoolBlock:
     return CrossPoolBlock(**block)
 
 
+def _outcomes(
+    conn: sqlite3.Connection, row: dict, metric_rows: list[dict]
+) -> OutcomesBlock:
+    """Historical benchmarks for one token, from stored metrics only.
+
+    The subject is left out of every cohort by the engine. A token that cannot be matched (no
+    canonical pool, excluded, low identity confidence) gets one entry per metric with the reason
+    and no numbers, instead of a comparison against an unlike group.
+    """
+    reason: str | None = None
+    subject: dict | None = None
+    pool_row = repo.pool(conn, row["canonical_pool"]) if row["canonical_pool"] else None
+
+    if pool_row is None:
+        reason = "no canonical pool is resolved, so no launch stage can be matched"
+    elif row["state"] == "EXCLUDED":
+        reason = "this token is excluded, so it is not scored"
+    elif row["identity_confidence"] not in ("HIGH", "MEDIUM"):
+        reason = "identity confidence is not HIGH or MEDIUM, so this token is not scored"
+    else:
+        subject = {
+            "mint": row["mint"],
+            "launch_day": row["launch_day"],
+            "dex": pool_row["dex"],
+            "quote_class": pool_row["quote_class"],
+        }
+
+    observations: dict[tuple[str, str], list[Observation]] = {}
+    if subject is not None:
+        for item in repo.outcome_observations(conn, row["launch_day"]):
+            key = (item["metric"], item["horizon"])
+            observations.setdefault(key, []).append(
+                Observation(
+                    mint=item["mint"],
+                    launch_day=item["launch_day"],
+                    dex=item["dex"],
+                    quote_class=item["quote_class"],
+                    status=item["status"],
+                    value=item["value"],
+                )
+            )
+
+    block = outcomes_engine.build_block(
+        subject=subject,
+        subject_rows=metric_rows,
+        observations=observations,
+        reason=reason,
+    )
+    return OutcomesBlock(**block)
+
+
 def _freshness(token: dict, runs: list[dict]) -> Freshness:
     return Freshness(
         last_observed_at=iso(token["last_observed_at"]),
@@ -379,6 +437,7 @@ def token_detail(request: Request, mint: str = Depends(valid_mint)) -> TokenDeta
         freshness=_freshness(row, runs),
         flow=_flow(conn, row["canonical_pool"]) if row["canonical_pool"] else None,
         cross_pool=_cross_pool(conn, row),
+        outcomes=_outcomes(conn, row, rows),
     )
 
 

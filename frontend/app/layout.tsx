@@ -31,8 +31,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className={styles.footer}>
           <div className={`shell ${styles.footerInner}`}>
             <p>
-              Measured from on-chain OHLCV candles. No liquidity history, no wallet, no price
-              predictions.
+              Measured from on-chain OHLCV candles. No back-filled liquidity history, no wallet,
+              no price predictions.
             </p>
             <p className={styles.footerNote}>
               A status is not a zero. Missing candles are reported as gaps.

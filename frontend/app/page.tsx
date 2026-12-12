@@ -33,10 +33,11 @@ export default function HomePage() {
           <li>
             <span className={styles.num}>01</span>
             <div>
-              <h3>One canonical launch pool</h3>
+              <h3>One launch pool, one clock</h3>
               <p>
-                A mint can have many pools. Rigzy measures the earliest canonical launch pool and
-                never aggregates pools into one number.
+                A mint can have many pools. Core metrics use the earliest canonical launch pool
+                only. Activity across all known pools is a separate, labelled view, never folded
+                into a single-pool metric.
               </p>
             </div>
           </li>
@@ -74,11 +75,11 @@ export default function HomePage() {
           </h2>
         </div>
         <ul className={styles.limitsList}>
-          <li>No liquidity history. There is no reserve series, so liquidity is never a metric or a peer key.</li>
-          <li>No buy and sell split. The source does not give a reliable split for a whole cohort.</li>
+          <li>No back-filled liquidity history. The reserve series starts at the first observation and is never reconstructed.</li>
+          <li>No per-trade history. Buy and sell counts are the feed&apos;s rolling windows, recorded forward only.</li>
           <li>No predictions or scores. Only measured values and their statuses.</li>
           <li>No seven-day value before day eight, because that bucket has not closed.</li>
-          <li>No cross-pool total. Volume decay is measured on the canonical launch pool only.</li>
+          <li>No complete cross-pool total when a known pool was never observed. The page says so.</li>
         </ul>
       </section>
     </main>
