@@ -12,6 +12,7 @@ import {
   type Benchmarks,
   type CrossPoolBlock,
   type FlowBlock,
+  type Freshness,
   type Metric,
   type OutcomeBenchmark,
   type OutcomesBlock,
@@ -450,6 +451,25 @@ function OutcomesSection({ block }: { block: OutcomesBlock }) {
   );
 }
 
+function StaleBanner({ freshness }: { freshness: Freshness }) {
+  const run = freshness.last_observe;
+  const age = run?.age_seconds ?? null;
+  // Observe runs hourly; two missed runs means the stored values are no longer current.
+  if (run && run.outcome === "ok" && age !== null && age <= 2 * 3600) return null;
+
+  return (
+    <section className={styles.banner} aria-label="Data freshness">
+      <h2 className={styles.bannerTitle}>These values are not current</h2>
+      <p>
+        {run
+          ? `The last observe run finished ${formatAge(age ?? 0)} ago with outcome ${run.outcome}.`
+          : "No observe run has been recorded yet."}{" "}
+        Every block below keeps its own observation time. Do not read them as live values.
+      </p>
+    </section>
+  );
+}
+
 function coverageRows(metrics: TokenMetrics): Array<{ label: string; metric: Metric }> {
   const rows: Array<{ label: string; metric: Metric }> = ["1h", "6h", "24h", "7d"].map((horizon) => ({
     label: `price ${horizon}`,
@@ -605,6 +625,8 @@ export default async function TokenPage({ params }: PageProps) {
           </p>
         </section>
       ) : null}
+
+      <StaleBanner freshness={detail.freshness} />
 
       {token.flags.length > 0 ? (
         <section className={styles.flags} aria-label="Token flags">
