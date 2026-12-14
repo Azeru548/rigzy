@@ -460,6 +460,29 @@ def test_base_major_pool_resolves_the_quote_leg(db):
     assert pool["category"] == "candidate"
 
 
+def test_reconcile_keeps_the_resolved_canonical_pool_labelled_candidate(db):
+    """P10: discovery must not relabel the pool resolution chose by a volume tie-break."""
+    from backend.jobs.discover import _reconcile
+    from backend.tests.helpers import add_pool, add_token
+
+    first, second = sorted([addr("tie-a"), addr("tie-b")])
+    canonical, duplicate = second, first  # the canonical pool sorts last, as the live rows did
+    add_token(db, MINT, state="OBSERVING")
+    add_pool(db, canonical, mint=MINT, created_ts=NOW, relation="canonical")
+    add_pool(db, duplicate, mint=MINT, created_ts=NOW, relation="expansion")
+    db.execute("UPDATE token SET canonical_pool = ? WHERE mint = ?", (canonical, MINT))
+    db.commit()
+
+    _reconcile(db, {MINT}, now=NOW)
+
+    categories = {
+        row["address"]: row["category"]
+        for row in rows(db, "SELECT address, category FROM pool")
+    }
+    assert categories[canonical] == "candidate"
+    assert categories[duplicate] == "duplicate_pool"
+
+
 # --------------------------------------------------------------------------- #
 # invalid values
 # --------------------------------------------------------------------------- #

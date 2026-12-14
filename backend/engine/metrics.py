@@ -42,6 +42,14 @@ MIN_ENTRY_BASIS = 1e-8
 #: Token-vs-pool hourly closes further apart than this make the series scope switch (spec §7.6).
 MISMATCH_TOLERANCE = 0.01
 
+#: P10: a disagreement is only evidence about the two series when they were compared over enough
+#: hours. 160 of 257 canonical pools store one or two hourly buckets, because the pool stopped
+#: trading after launch; two launch-hour buckets cannot say which series is the better price.
+MISMATCH_MIN_OVERLAP = 6
+
+#: P10: and the pool must also cover at least this share of the token's closed buckets.
+MISMATCH_POOL_COVERAGE = 0.5
+
 #: Inactivity needs at least this many hours before it means anything (spec §7.4).
 INACTIVITY_MIN_BUCKETS = 12
 
@@ -437,13 +445,17 @@ def series_mismatch(
     launch_ts: int,
     now: int,
     tolerance: float = MISMATCH_TOLERANCE,
-) -> tuple[bool, float, int | None]:
-    """``(exceeded, max_relative_close_difference, bucket)`` over overlapping buckets (spec §7.6).
+) -> tuple[bool, float, int | None, int, int]:
+    """``(exceeded, delta, bucket, compared, token_buckets)`` over overlapping buckets (spec §7.6).
 
     Only buckets present in both series with a usable close are compared, so a hole on one side
     cannot masquerade as disagreement. ``launch_ts`` bounds the comparison on the left and ``now``
     drops the still-open bucket. A token with no overlap is not a mismatch — there is nothing to
     compare, and inventing a flag would be a false positive.
+
+    ``compared`` is how many buckets carried the comparison; ``token_buckets`` is how many closed
+    token buckets existed. The pair lets the caller decide whether the pool series covers enough
+    of the token series to become the price source (P10).
     """
     window_start = hour_floor(launch_ts)
     limit = hour_floor(now)  # the current bucket is still open; never compare it
@@ -453,9 +465,11 @@ def series_mismatch(
     worst_delta = 0.0
     worst_bucket: int | None = None
     compared = 0
+    token_buckets = 0
     for candle in token_hourly:
         if candle.ts < window_start or candle.ts >= limit or candle.close is None:
             continue
+        token_buckets += 1
         other = pool_by_ts.get(candle.ts)
         if other is None or other.close is None:
             continue
@@ -468,8 +482,24 @@ def series_mismatch(
         if delta > worst_delta:
             worst_delta, worst_bucket = delta, candle.ts
     if compared == 0:
-        return False, 0.0, None
-    return worst_delta > tolerance, worst_delta, worst_bucket
+        return False, 0.0, None, 0, token_buckets
+    return worst_delta > tolerance, worst_delta, worst_bucket, compared, token_buckets
+
+
+def pool_price_source(*, exceeded: bool, compared: int, token_buckets: int) -> bool:
+    """Whether the canonical-pool series should be the price source (spec §7.6, P10 rule).
+
+    A disagreement says the two series differ, not that the pool series is usable. When the pool
+    traded for two hours after launch it covers 1-2 buckets of a token series that may run for
+    days; switching to it turns every price metric into ``GAP`` even though the token series is
+    complete. The mismatch is still recorded and the confidence still drops — only the price
+    source stays on the token series until the pool series covers enough of the window.
+    """
+    if not exceeded:
+        return False
+    if compared < MISMATCH_MIN_OVERLAP:
+        return False
+    return compared >= MISMATCH_POOL_COVERAGE * max(1, token_buckets)
 
 
 # --------------------------------------------------------------------------- #
@@ -864,6 +894,8 @@ __all__ = [
     "INACTIVITY_MIN_COVERAGE",
     "INSUFFICIENT_WINDOW",
     "INTRADAY_WINDOW",
+    "MISMATCH_MIN_OVERLAP",
+    "MISMATCH_POOL_COVERAGE",
     "MISMATCH_TOLERANCE",
     "MIN_ENTRY_BASIS",
     "MetricResult",
@@ -884,6 +916,7 @@ __all__ = [
     "intraday_range",
     "max_drawdown",
     "price_change",
+    "pool_price_source",
     "price_changes",
     "series_mismatch",
     "time_to_peak",

@@ -408,6 +408,99 @@ def test_series_mismatch_switches_price_to_the_pool_and_drops_confidence(db):
     assert token["identity_confidence"] == "MEDIUM"
 
 
+def test_a_short_pool_series_keeps_the_token_price_source():
+    """P10: the mismatch stays flagged, but a two-hour pool does not replace a full token series."""
+    from backend.engine.metrics import ObservedCandle
+    from backend.jobs.observe import _compute
+
+    start = LAUNCH - (LAUNCH % HOUR)
+    token = [
+        ObservedCandle(
+            ts=start + index * HOUR,
+            open=1e-6 * (1.01 ** index),
+            high=1e-6 * (1.01 ** index),
+            low=1e-6 * (1.01 ** index),
+            close=1e-6 * (1.01 ** (index + 1)),
+            volume_usd=100.0,
+        )
+        for index in range(24)
+    ]
+    pool = [
+        ObservedCandle(
+            ts=candle.ts,
+            open=candle.open * 1.02,
+            high=candle.high * 1.02,
+            low=candle.low * 1.02,
+            close=candle.close * 1.02,
+            volume_usd=100.0,
+        )
+        for candle in token[:2]
+    ]
+
+    out = _compute(
+        launch_ts=LAUNCH,
+        now=LAUNCH + DAY,
+        token_hour=token,
+        pool_hour=pool,
+        pool_day=[],
+        token_hour_ok=True,
+        pool_hour_ok=True,
+        pool_day_ok=False,
+        retrieved_token_hour=LAUNCH,
+        retrieved_pool_hour=LAUNCH,
+        retrieved_day=None,
+    )
+
+    assert out.mismatch is True
+    assert out.compared == 2 and out.use_pool is False
+    assert out.scopes[("price_change", "1h")] == "token"
+    assert out.results[("price_change", "1h")].status == "COMPUTED"
+
+
+def test_a_missing_token_bucket_falls_back_to_the_pool_for_that_metric():
+    """P10: the coverage rule keeps the token series, but a metric it cannot compute uses the pool."""
+    from backend.engine.metrics import ObservedCandle
+    from backend.jobs.observe import _compute
+
+    start = LAUNCH - (LAUNCH % HOUR)
+
+    def candle(index: int, scale: float = 1.0) -> ObservedCandle:
+        return ObservedCandle(
+            ts=start + index * HOUR,
+            open=1e-6 * (1.01 ** index) * scale,
+            high=1e-6 * (1.01 ** index) * scale,
+            low=1e-6 * (1.01 ** index) * scale,
+            close=1e-6 * (1.01 ** (index + 1)) * scale,
+            volume_usd=100.0,
+        )
+
+    # The token series is complete except for the bucket the 1h horizon reads.
+    token = [candle(index) for index in range(24) if index != 1]
+    pool = [candle(0, 1.02), candle(1, 1.02)]
+
+    out = _compute(
+        launch_ts=LAUNCH,
+        now=LAUNCH + DAY,
+        token_hour=token,
+        pool_hour=pool,
+        pool_day=[],
+        token_hour_ok=True,
+        pool_hour_ok=True,
+        pool_day_ok=False,
+        retrieved_token_hour=LAUNCH,
+        retrieved_pool_hour=LAUNCH + HOUR,
+        retrieved_day=None,
+    )
+
+    assert out.mismatch is True and out.use_pool is False
+    assert out.results[("price_change", "1h")].status == "COMPUTED"
+    assert out.scopes[("price_change", "1h")] == "pool"
+    assert out.retrieved[("price_change", "1h")] == LAUNCH + HOUR
+    # A horizon the token series can compute stays on the token series.
+    assert out.results[("price_change", "6h")].status == "COMPUTED"
+    assert out.scopes[("price_change", "6h")] == "token"
+
+
 def test_small_series_difference_is_not_flagged(db):
     mint, _pool = add_token_with_pool(db, launch_ts=MATURE)
     result = _run(db, Feeds(launch=MATURE, pool_gap=0.005), ObserveOptions(mints=(mint,)))

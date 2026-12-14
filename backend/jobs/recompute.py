@@ -45,6 +45,7 @@ from backend.engine.metrics import (
     ObservedCandle,
     intraday_range,
     max_drawdown,
+    pool_price_source,
     series_mismatch,
     time_to_peak,
     volatility,
@@ -189,10 +190,13 @@ def recompute(
                 conn, "pool", pool, "hour", start_ts=start, end_ts=computed_at
             )
 
-        exceeded, _delta, _bucket = series_mismatch(
+        exceeded, _delta, _bucket, compared, token_buckets = series_mismatch(
             token_hour, pool_hour, launch_ts=launch_ts, now=computed_at
         )
-        scope = "pool" if exceeded and pool_hour else "token"
+        use_pool = pool_price_source(
+            exceeded=exceeded, compared=compared, token_buckets=token_buckets
+        )
+        scope = "pool" if use_pool and pool_hour else "token"
         series = pool_hour if scope == "pool" else token_hour
 
         report = TokenReport(mint=mint, status="dry_run" if options.dry_run else "recomputed")

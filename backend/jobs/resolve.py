@@ -14,6 +14,10 @@ What this job deliberately does *not* do:
   market pair, or older than 30 days) is not a canonical candidate and is left untouched.
 * **It never downgrades.** ``identity_confidence`` only rises, a token in ``OBSERVING``/``FROZEN``
   stays there, and ``launch_ts`` only moves earlier when real history is found.
+* **An incomplete list is resumed, not abandoned (P8).** A mint whose pool list was cut at the
+  page cap carries a ``pool_list_resume`` flag, so a later run continues at the next page (the
+  earlier pages are already stored, and cached for 6 h) until the list ends or the hard cap of
+  20 pages is reached.
 
 Per-mint outcomes (each one explicit, counted and reported):
 
@@ -84,14 +88,39 @@ LOGGER = logging.getLogger("rigzy.resolve")
 #: cost for a token whose true pool count is unknown anyway; the cap is recorded, not hidden.
 DEFAULT_MAX_PAGES = 4
 
+#: Absolute bound on how far one mint's pool list may be followed across runs (400 pools).
+#: Without it, a mint with an enormous list would be resumed forever.
+DEFAULT_PAGE_HARD_CAP = 20
+
+#: ``pool_list_truncated`` is the published floor. Its detail says whether the list continues:
+#: ``next_page=N`` means a later run resumes at page N; a detail without that prefix (the hard cap)
+#: means the list is closed for good. The flag vocabulary is fixed by a schema CHECK, so the resume
+#: state travels in the detail rather than in a second flag.
+TRUNCATED_FLAG = "pool_list_truncated"
+RESUME_PREFIX = "next_page="
+
 #: ``newest launches first`` is the useful order: they are the tokens metrics will need soonest.
-WORK_SQL = """
+#:
+#: A mint whose list was cut at the page cap is selected again through its resume flag. Without
+#: that, an incomplete pool list was never looked at twice: the token was already RESOLVED and had
+#: no ``unknown`` pool left (P8 change).
+#: A truncated pool list is selected again while its flag is resumable. The new detail starts
+#: with ``next_page=``; ``stopped at`` is the pre-P8 detail, resumed from the highest stored page.
+#: A hard-cap detail matches neither, so a list that cannot progress is not selected forever.
+RESUMABLE_FLAG_SQL = (
+    "EXISTS (SELECT 1 FROM token_flag f WHERE f.mint = t.mint"
+    " AND f.flag = 'pool_list_truncated'"
+    " AND (f.detail LIKE 'next_page=%' OR f.detail LIKE 'stopped at%'))"
+)
+
+WORK_SQL = f"""
 SELECT t.mint
 FROM token t
-WHERE t.state IN ('DISCOVERED', 'RESOLVED')
+WHERE t.state IN ('DISCOVERED', 'RESOLVED', 'OBSERVING')
   AND (
        t.state = 'DISCOVERED'
        OR EXISTS (SELECT 1 FROM pool p WHERE p.mint = t.mint AND p.relation = 'unknown')
+       OR {RESUMABLE_FLAG_SQL}
   )
 ORDER BY t.launch_ts DESC, t.mint ASC
 """
@@ -202,7 +231,8 @@ class ResolveResult:
             f"  mints          {c.get('mints_resolved', 0)} resolved,"
             f" {c.get('mints_incomplete', 0)} incomplete,"
             f" {c.get('mints_no_pools', 0)} no pools,"
-            f" {c.get('mints_failed', 0)} failed of {c.get('mints_considered', 0)}",
+            f" {c.get('mints_failed', 0)} failed of {c.get('mints_considered', 0)}"
+            f" ({c.get('mints_resumed', 0)} resumed past the page cap)",
             f"  pools          {c.get('pools_fetched', 0)} fetched,"
             f" {c.get('pools_inserted', 0)} new, {c.get('pools_updated', 0)} updated,"
             f" {c.get('pools_rejected', 0)} rejected",
@@ -594,6 +624,73 @@ def _mark_low_confidence(conn: sqlite3.Connection, mint: str, *, now: int) -> No
 # --------------------------------------------------------------------------- #
 # work list and fetching
 # --------------------------------------------------------------------------- #
+def _resume_page(detail: str | None) -> int:
+    """The page a resumed pool list starts at, from its ``pool_list_truncated`` flag detail."""
+    if not detail or not detail.startswith(RESUME_PREFIX):
+        return 1
+    head = detail.split(";", 1)[0].strip()
+    try:
+        value = int(head.split("=", 1)[1])
+    except (IndexError, ValueError):
+        return 1
+    return value if value >= 1 else 1
+
+
+def _stored_next_page(conn: sqlite3.Connection, mint: str) -> int:
+    """The page after the highest ``page_index`` stored for a mint (1 when there is none)."""
+    row = conn.execute(
+        "SELECT COALESCE(MAX(page_index), 0) AS last FROM pool WHERE mint = ?", (mint,)
+    ).fetchone()
+    last = int(row["last"] or 0) if row is not None else 0
+    return last + 1 if last >= 1 else 1
+
+
+def _record_page_progress(
+    conn: sqlite3.Connection,
+    mint: str,
+    *,
+    start_page: int,
+    last_page: int,
+    truncated: bool,
+    now: int,
+) -> None:
+    """Keep, advance or close the resume flag after a mint's pool list was read.
+
+    A truncated list is continued on a later run, page by page, so an incomplete mint can reach a
+    complete history instead of staying a floor forever. The hard cap ends that: a token with
+    hundreds of pools is not worth unbounded calls, and the published flag records the floor.
+    """
+    with _tx(conn):
+        if truncated and last_page >= DEFAULT_PAGE_HARD_CAP:
+            _set_flag(
+                conn,
+                mint,
+                TRUNCATED_FLAG,
+                f"read pages {start_page}-{last_page} (hard cap); the pool count is a floor",
+                now,
+            )
+        elif truncated:
+            _set_flag(
+                conn,
+                mint,
+                TRUNCATED_FLAG,
+                f"{RESUME_PREFIX}{last_page + 1}; read pages {start_page}-{last_page},"
+                f" the pool count is a floor",
+                now,
+            )
+        else:
+            conn.execute(
+                "DELETE FROM token_flag WHERE mint = ? AND flag = ?", (mint, TRUNCATED_FLAG)
+            )
+    _log(
+        "page_progress",
+        mint=mint,
+        start_page=start_page,
+        last_page=last_page,
+        truncated=truncated,
+    )
+
+
 def select_work(conn: sqlite3.Connection, options: ResolveOptions) -> list[str]:
     """Mints to resolve: explicit ones, or every token that has unresolved pools."""
     if options.mints is not None:
@@ -604,35 +701,64 @@ def select_work(conn: sqlite3.Connection, options: ResolveOptions) -> list[str]:
 
 
 def _fetch_pool_list(
-    api: CoinGeckoOnchain, mint: str, *, max_pages: int, now: int
-) -> tuple[list[PoolRecord], list[RejectedPool], int, bool, list[tuple[list, int]]]:
-    """Page ``tokens/{mint}/pools``.
+    api: CoinGeckoOnchain,
+    mint: str,
+    *,
+    max_pages: int,
+    now: int,
+    start_page: int = 1,
+    hard_page_cap: int = DEFAULT_PAGE_HARD_CAP,
+) -> tuple[list[PoolRecord], list[RejectedPool], int, bool, list[tuple[list, int]], int]:
+    """Page ``tokens/{mint}/pools``, optionally continuing a list from an earlier run.
 
-    Returns records, rejects, pages fetched, truncated, and the raw bodies for the forward
-    observation writer, each paired with the instant the body was fetched (the observation
-    clock the rolling windows describe).
+    Returns records, rejects, pages fetched, truncated, the raw bodies for the forward observation
+    writer (each paired with the instant the body was fetched), and the last page number read.
+
+    ``start_page`` > 1 resumes a list that a previous run cut at the page cap. The pages already
+    read cost nothing while their ``http_cache`` row lasts (6 h), and the union of the fetched
+    pages with the stored pool rows is still the complete history for canonical selection.
     """
     records: list[PoolRecord] = []
     rejects: list[RejectedPool] = []
     bodies: list[tuple[list, int]] = []
+    seen_pages: set[frozenset[str]] = set()
+    repeated = False
     pages = 0
     truncated = False
-    for page_index in range(1, max_pages + 1):
+    last = min(hard_page_cap, max(start_page, 1) + max_pages - 1)
+    last_page = max(start_page, 1) - 1
+    for page_index in range(max(start_page, 1), last + 1):
         page = api.token_pools(mint, page_index)
         pages += 1
+        last_page = page_index
         body = page.response.body if page.response is not None else {"data": page.items}
         page_records, page_rejects = parse_page(
             body, source="token_pools", page_index=page_index, now=now
         )
         fetched_at = int(page.response.fetched_at) if page.response is not None else now
+        addresses = frozenset(
+            [record.address for record in page_records]
+            + [reject.address for reject in page_rejects]
+        )
+        if addresses and addresses in seen_pages:
+            # P10: the endpoint returned a page it already returned in this run, so its pool
+            # list has cycled. Paging on would spend calls up to the hard cap and find nothing.
+            repeated = True
+            break
+        seen_pages.add(addresses)
         bodies.append((page.items, fetched_at))
         records.extend(page_records)
         rejects.extend(page_rejects)
         if len(page.items) < PAGE_SIZE:
             break
-        if page_index == max_pages:
-            truncated = True
-    return records, rejects, pages, truncated, bodies
+    else:
+        # A full page at the bound: the list is a floor, not the whole history. The caller
+        # decides, from ``last_page``, whether to resume later or to stop at the hard cap.
+        truncated = True
+    if repeated:
+        truncated = False
+        _log("pool_page_repeated", mint=mint, page=last_page)
+    return records, rejects, pages, truncated, bodies, last_page
 
 
 # --------------------------------------------------------------------------- #
@@ -661,6 +787,7 @@ def run_resolution(
         "mints_incomplete": 0,
         "mints_no_pools": 0,
         "mints_failed": 0,
+        "mints_resumed": 0,
         "pools_fetched": 0,
         "pools_inserted": 0,
         "pools_updated": 0,
@@ -729,9 +856,20 @@ def run_resolution(
             _log("mint_excluded_skipped", mint=mint)
             continue
 
+        resume = conn.execute(
+            "SELECT detail FROM token_flag WHERE mint = ? AND flag = ?", (mint, TRUNCATED_FLAG)
+        ).fetchone()
+        resume_detail = resume["detail"] if resume is not None else None
+        start_page = _resume_page(resume_detail)
+        if start_page == 1 and resume_detail:
+            # A pre-P8 flag says only that the list was a floor: continue after the last page the
+            # stored pool rows came from, instead of re-reading the pages we already have.
+            start_page = _stored_next_page(conn, mint)
+        if start_page > 1:
+            counters["mints_resumed"] += 1
         try:
-            records, rejects, pages, truncated, bodies = _fetch_pool_list(
-                api, mint, max_pages=options.max_pages, now=started
+            records, rejects, pages, truncated, bodies, last_page = _fetch_pool_list(
+                api, mint, max_pages=options.max_pages, now=started, start_page=start_page
             )
         except BudgetExhausted as exc:
             counters["budget_exhausted"] = True
@@ -826,6 +964,16 @@ def run_resolution(
                         observed_ts=fetched_at,
                         retrieved_at=started,
                         counters=counters,
+                    )
+                # P8: a list cut at the page cap is continued on a later run, not abandoned.
+                if outcome.resolved:
+                    _record_page_progress(
+                        conn,
+                        mint,
+                        start_page=start_page,
+                        last_page=last_page,
+                        truncated=plan.truncated,
+                        now=started,
                     )
             except sqlite3.Error as exc:
                 counters["outcomes"][mint] = "write_failed"

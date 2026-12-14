@@ -392,10 +392,21 @@ def _reconcile(conn: sqlite3.Connection, mints: set[str], *, now: int) -> None:
         eligible = [r for r in rows if r["relation"] != "excluded"]
         earliest = eligible[0]["address"] if eligible else None
 
+        # P10: once resolution has chosen a canonical pool, the category follows that choice.
+        # Resolution breaks a timestamp tie by volume, discovery by address, so re-deriving the
+        # label here would mark the resolved canonical pool as a duplicate (2 tokens had this).
+        chosen = conn.execute(
+            "SELECT canonical_pool FROM token WHERE mint = ?", (mint,)
+        ).fetchone()
+        canonical = chosen["canonical_pool"] if chosen is not None else None
+
         for row in rows:
             if row["relation"] == "excluded":
                 continue
-            category = "candidate" if row["address"] == earliest else "duplicate_pool"
+            if canonical is not None:
+                category = "candidate" if row["address"] == canonical else "duplicate_pool"
+            else:
+                category = "candidate" if row["address"] == earliest else "duplicate_pool"
             if row["category"] != category:
                 conn.execute(
                     "UPDATE pool SET category = ?, exclusion_reason = ?, updated_at = ?"

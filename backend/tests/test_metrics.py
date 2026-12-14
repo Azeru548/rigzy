@@ -26,6 +26,7 @@ from backend.engine.metrics import (
     day_floor,
     entry_bucket_partial,
     inactivity_24h,
+    pool_price_source,
     price_change,
     series_mismatch,
     volume_decay,
@@ -402,35 +403,80 @@ def test_inactivity_failed_request_is_unavailable():
 def test_mismatch_below_one_percent_is_not_flagged():
     token = hours(start=LAUNCH_BUCKET, count=24, open_price=1.0, growth=0.0)
     pool = [ObservedCandle(ts=c.ts, close=c.close * 1.005, volume_usd=1.0) for c in token]
-    exceeded, delta, _ = series_mismatch(token, pool, launch_ts=LAUNCH, now=LAUNCH + DAY)
+    exceeded, delta, _, compared, token_buckets = series_mismatch(
+        token, pool, launch_ts=LAUNCH, now=LAUNCH + DAY
+    )
     assert exceeded is False
     assert delta == pytest.approx(0.005 / 1.005, rel=1e-6)
+    assert compared == token_buckets == 24
 
 
 def test_mismatch_above_one_percent_is_flagged():
     token = hours(start=LAUNCH_BUCKET, count=24, open_price=1.0, growth=0.0)
     pool = [ObservedCandle(ts=c.ts, close=c.close * 1.02, volume_usd=1.0) for c in token]
-    exceeded, delta, bucket = series_mismatch(token, pool, launch_ts=LAUNCH, now=LAUNCH + DAY)
+    exceeded, delta, bucket, compared, token_buckets = series_mismatch(
+        token, pool, launch_ts=LAUNCH, now=LAUNCH + DAY
+    )
     assert exceeded is True
     assert delta > 0.01
     assert bucket is not None
+    assert compared == token_buckets == 24
+    assert pool_price_source(
+        exceeded=exceeded, compared=compared, token_buckets=token_buckets
+    ) is True
 
 
 def test_mismatch_ignores_buckets_that_only_one_side_has():
     token = hours(start=LAUNCH_BUCKET, count=24, open_price=1.0, growth=0.0)
     pool = [ObservedCandle(ts=LAUNCH_BUCKET + DAY, close=99.0, volume_usd=1.0)]
-    exceeded, delta, bucket = series_mismatch(token, pool, launch_ts=LAUNCH, now=LAUNCH + 2 * DAY)
+    exceeded, delta, bucket, compared, token_buckets = series_mismatch(
+        token, pool, launch_ts=LAUNCH, now=LAUNCH + 2 * DAY
+    )
     assert exceeded is False
     assert delta == 0.0
     assert bucket is None
+    assert compared == 0 and token_buckets == 24
+
+
+def test_a_two_bucket_pool_series_cannot_become_the_price_source():
+    """P10: a pool that traded for two hours is not evidence against a day of token prices."""
+    token = hours(start=LAUNCH_BUCKET, count=24, open_price=1.0, growth=0.0)
+    pool = [ObservedCandle(ts=c.ts, close=c.close * 1.02, volume_usd=1.0) for c in token[:2]]
+
+    exceeded, _, _, compared, token_buckets = series_mismatch(
+        token, pool, launch_ts=LAUNCH, now=LAUNCH + DAY
+    )
+
+    assert exceeded is True  # the flag is still raised: it is not suppressed
+    assert compared == 2 and token_buckets == 24
+    assert pool_price_source(
+        exceeded=exceeded, compared=compared, token_buckets=token_buckets
+    ) is False
+
+
+def test_a_pool_covering_under_half_the_window_keeps_the_token_source():
+    token = hours(start=LAUNCH_BUCKET, count=24, open_price=1.0, growth=0.0)
+    pool = [ObservedCandle(ts=c.ts, close=c.close * 1.02, volume_usd=1.0) for c in token[:6]]
+
+    exceeded, _, _, compared, token_buckets = series_mismatch(
+        token, pool, launch_ts=LAUNCH, now=LAUNCH + DAY
+    )
+
+    assert exceeded is True and compared == 6
+    assert pool_price_source(
+        exceeded=exceeded, compared=compared, token_buckets=token_buckets
+    ) is False
 
 
 def test_mismatch_ignores_the_still_open_bucket():
     token = [ObservedCandle(ts=LAUNCH_BUCKET, open=1.0, close=1.0, volume_usd=1.0)]
     pool = [ObservedCandle(ts=LAUNCH_BUCKET, open=1.0, close=5.0, volume_usd=1.0)]
-    exceeded, delta, _ = series_mismatch(token, pool, launch_ts=LAUNCH, now=LAUNCH + 60)
+    exceeded, delta, _, compared, _ = series_mismatch(
+        token, pool, launch_ts=LAUNCH, now=LAUNCH + 60
+    )
     assert exceeded is False
     assert delta == 0.0
+    assert compared == 0
 
 
 # --------------------------------------------------------------------------- #

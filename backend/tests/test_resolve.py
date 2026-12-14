@@ -641,6 +641,55 @@ def test_repeated_resolution_is_idempotent(db):
     assert second.counters["cache_hits"] == 1
 
 
+def test_a_truncated_pool_list_is_resumed_on_the_next_run(db):
+    """P8: a list cut at the page cap is continued, not abandoned as a permanent floor."""
+    from backend.jobs.pool_records import PAGE_SIZE
+
+    seed_token(db)
+    seed_pool(db, addr("resume-launch"), created_ts=T1000)
+    pages = {}
+    for page in (1, 2, 3, 4):
+        pages[(MINT, page)] = tp_body(
+            [tp_item(addr(f"p{page}-{i}"), created_ts=T1000 + i) for i in range(PAGE_SIZE)]
+        )
+    pages[(MINT, 5)] = tp_body(
+        [tp_item(addr(f"p5-{i}"), created_ts=T1000 + 100 + i) for i in range(3)]
+    )
+
+    first = resolve(db, pages, run_id="resume-1")
+
+    assert first.counters["mints_incomplete"] == 1
+    flag = rows(
+        db,
+        "SELECT detail FROM token_flag WHERE mint = ? AND flag = 'pool_list_truncated'",
+        (MINT,),
+    )
+    assert flag[0]["detail"].startswith("next_page=5")
+
+    second = resolve(db, pages, run_id="resume-2")
+
+    assert second.counters["mints_resumed"] == 1
+    assert second.counters["api_calls"] == 1  # only page 5 is requested
+    assert second.outcome == "ok"
+    assert second.mints[0].status == "resolved"
+    assert rows(db, "SELECT * FROM token_flag WHERE flag = 'pool_list_truncated'") == []
+
+
+def test_a_repeated_page_ends_the_list_before_the_page_cap(db):
+    """P10: an endpoint that returns the same page twice cannot be paged forever."""
+    seed_token(db)
+    page = [tp_item(addr(f"rep-{i}"), created_ts=T1000 + i) for i in range(20)]
+    pages = {(MINT, 1): tp_body(page), (MINT, 2): tp_body(page)}
+    calls: list = []
+
+    result = resolve(db, pages, max_pages=4, calls=calls)
+
+    assert len(calls) == 2  # the repeat stops it, not the 4-page cap
+    assert result.outcome == "ok"
+    assert result.counters["mints_incomplete"] == 0
+    assert rows(db, "SELECT * FROM token_flag WHERE flag = 'pool_list_truncated'") == []
+
+
 def test_dry_run_writes_nothing(db):
     launch = addr("dry-launch")
     seed_token(db)

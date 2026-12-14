@@ -52,7 +52,9 @@ from typing import Callable
 from backend.config import DEFAULT_DAY_CAP, DEFAULT_HOUR_CAP, db_path
 from backend.db.migrate import init_db
 from backend.engine.metrics import (
+    COMPUTED,
     DAY,
+    GAP,
     HOUR,
     PRICE_HORIZONS,
     MetricResult,
@@ -61,6 +63,7 @@ from backend.engine.metrics import (
     inactivity_24h,
     intraday_range,
     max_drawdown,
+    pool_price_source,
     price_change,
     series_mismatch,
     time_to_peak,
@@ -501,6 +504,9 @@ class _Metrics:
     mismatch: bool = False
     mismatch_delta: float = 0.0
     mismatch_bucket: int | None = None
+    compared: int = 0
+    token_buckets: int = 0
+    use_pool: bool = False
 
 
 def _compute(
@@ -519,24 +525,58 @@ def _compute(
 ) -> _Metrics:
     """Run the §7 contracts over the merged series for one token."""
     out = _Metrics()
-    exceeded, delta, bucket = series_mismatch(
+    exceeded, delta, bucket, compared, token_buckets = series_mismatch(
         token_hour, pool_hour, launch_ts=launch_ts, now=now
     )
     out.mismatch, out.mismatch_delta, out.mismatch_bucket = exceeded, delta, bucket
+    out.compared, out.token_buckets = compared, token_buckets
+    # §7.6 with the P10 coverage rule: the pool becomes the price source only when it covers
+    # enough of the token series. The flag and the confidence drop are unchanged either way.
+    out.use_pool = pool_price_source(
+        exceeded=exceeded, compared=compared, token_buckets=token_buckets
+    )
 
-    # §7.6: above the threshold the pool series is the price source for every price metric.
-    scope = "pool" if exceeded else "token"
-    price_series = pool_hour if exceeded else token_hour
-    price_ok = pool_hour_ok if exceeded else token_hour_ok
+    if out.use_pool:
+        primary = (pool_hour, pool_hour_ok, retrieved_pool_hour)
+        primary_scope = "pool"
+        fallback = (token_hour, token_hour_ok, retrieved_token_hour)
+        fallback_scope = "token"
+    else:
+        primary = (token_hour, token_hour_ok, retrieved_token_hour)
+        primary_scope = "token"
+        fallback = (pool_hour, pool_hour_ok, retrieved_pool_hour)
+        fallback_scope = "pool"
+
+    def price_metric(
+        function: Callable[..., MetricResult], **kwargs: object
+    ) -> tuple[MetricResult, str, int | None]:
+        """One price metric from the chosen series, falling back only when it has no value.
+
+        P10: the coverage rule keeps a token on the token series whose 1h bucket can be missing
+        while the pool has it. A metric the chosen series cannot compute is retried on the other
+        series, so no value that exists today becomes a ``GAP``.
+
+        Only a ``GAP`` falls back. A failed request (``UNAVAILABLE``) must not be hidden by the
+        other series: the metric has no value because its data is missing, not because the
+        other series disagreed.
+        """
+        result = function(
+            primary[0], launch_ts=launch_ts, now=now, available=primary[1], **kwargs
+        )
+        if result.status != GAP:
+            return result, primary_scope, primary[2]
+        alternative = function(
+            fallback[0], launch_ts=launch_ts, now=now, available=fallback[1], **kwargs
+        )
+        if alternative.status == COMPUTED:
+            return alternative, fallback_scope, fallback[2]
+        return result, primary_scope, primary[2]
 
     for label, seconds in PRICE_HORIZONS:
-        out.results[("price_change", label)] = price_change(
-            price_series, launch_ts=launch_ts, horizon=seconds, now=now, available=price_ok
-        )
-        out.scopes[("price_change", label)] = scope
-        out.retrieved[("price_change", label)] = (
-            retrieved_pool_hour if exceeded else retrieved_token_hour
-        )
+        result, metric_scope, retrieved = price_metric(price_change, horizon=seconds)
+        out.results[("price_change", label)] = result
+        out.scopes[("price_change", label)] = metric_scope
+        out.retrieved[("price_change", label)] = retrieved
 
     # P1 candle-derived analytics read the same series and add no request. They follow the same
     # token/pool scope rule, so a mismatch never mixes two price sources in one token's page.
@@ -546,13 +586,10 @@ def _compute(
         ("max_drawdown", max_drawdown),
         ("time_to_peak", time_to_peak),
     ):
-        out.results[(name, "")] = function(
-            price_series, launch_ts=launch_ts, now=now, available=price_ok
-        )
-        out.scopes[(name, "")] = scope
-        out.retrieved[(name, "")] = (
-            retrieved_pool_hour if exceeded else retrieved_token_hour
-        )
+        result, metric_scope, retrieved = price_metric(function)
+        out.results[(name, "")] = result
+        out.scopes[(name, "")] = metric_scope
+        out.retrieved[(name, "")] = retrieved
 
     out.results[("volume_decay", "")] = volume_decay(
         pool_day, launch_ts=launch_ts, now=now, available=pool_day_ok
@@ -689,13 +726,27 @@ def _observe_token(
                     )
 
                 if computed.mismatch:
+                    # P10: say which source was used and why, so the flag is auditable. A pool
+                    # that stopped trading after launch covers a couple of buckets; it stays
+                    # flagged, but it does not become the price source on that evidence.
+                    if computed.use_pool:
+                        source = (
+                            f"compared over {computed.compared} hourly buckets, so price"
+                            f" metrics use pool prices"
+                        )
+                    else:
+                        source = (
+                            f"the pool series covers only {computed.compared} of"
+                            f" {computed.token_buckets} hourly buckets, so price metrics stay on"
+                            f" the token series unless it cannot compute"
+                        )
                     _set_flag(
                         conn,
                         mint,
                         "series_mismatch",
                         f"token and canonical-pool hourly closes differ by up to"
                         f" {computed.mismatch_delta:.2%}"
-                        f" at {_iso(computed.mismatch_bucket)}; price metrics use pool prices",
+                        f" at {_iso(computed.mismatch_bucket)}; {source}",
                         now,
                     )
                     confidence = row["identity_confidence"]
