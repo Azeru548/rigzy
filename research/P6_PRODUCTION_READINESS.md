@@ -106,6 +106,11 @@ python -m backend.jobs.schedule --db var/soak/m8_soak.db --once --report var/p6_
 
 Cached responses reduce this. A pool list page that is already in `http_cache` costs 0 credits.
 
+**Superseded by P8.** This hand-written table cannot know how many pages a mint needs or how many
+tokens discovery adds in the same cycle; the P7 cycle spent 691 calls for that reason. The
+scheduler now derives the estimate from the database before each cycle (`--dry-run` prints it).
+See `research/P8_INGESTION_EFFICIENCY.md` §1 and §4.
+
 ### 3.5 Verify the result
 
 ```bash

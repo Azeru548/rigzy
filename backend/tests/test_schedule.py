@@ -11,12 +11,14 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from backend.jobs.estimate import estimate_cycle
 from backend.jobs.schedule import (
     ABANDON_AFTER,
     HOUR,
     ORDER,
     CycleReport,
     StageOutcome,
+    due_map,
     is_due,
     latest_run,
     reclaim_abandoned,
@@ -50,6 +52,17 @@ def _runners(calls: list[str], outcomes: dict[str, str] | None = None):
 
 def _stages(report: CycleReport) -> dict[str, StageOutcome]:
     return {stage.job: stage for stage in report.stages}
+
+
+def test_the_cycle_report_carries_the_pre_cycle_estimate(file_db: sqlite3.Connection) -> None:
+    runtime = due_map(file_db, now=NOW)
+    estimate = estimate_cycle(file_db, now=NOW, due=runtime)
+
+    report = run_cycle(file_db, now=NOW, runners=_runners([]), estimate=estimate)
+
+    assert report.estimate is not None
+    assert report.estimate.total_calls == 5  # an empty database: discovery pages only
+    assert "estimate" in report.summary()
 
 
 def test_a_cycle_runs_every_stage_in_dependency_order(file_db: sqlite3.Connection) -> None:

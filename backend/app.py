@@ -149,10 +149,20 @@ def ingestion(conn: sqlite3.Connection, *, now: int) -> IngestionHealth:
         if success is None:
             status = "missing"
             reason = f"No {job} run has produced data yet."
-        elif last is not None and last["outcome"] in ("failed", "partial"):
-            # A stage that just ran and did not finish is not healthy, even if the clock is young.
+        elif last is not None and last["outcome"] == "failed":
+            # A failed stage wrote nothing useful: that is a failure, never a degraded stage.
             status = "failing"
-            reason = f"The latest {job} run was {last['outcome']}."
+            reason = f"The latest {job} run failed."
+            if age is not None and age > interval:
+                reason += f" The last complete run was {age // 60} minutes ago."
+        elif last is not None and last["outcome"] == "partial":
+            # P8: a partial run reached the source and wrote rows. The rest of its work is retried
+            # on the stage's interval, so this is recoverable and is reported as ``degraded``
+            # instead of ``failing``: the two need different reactions.
+            status = "degraded"
+            detail = (last.get("error") or "").strip()
+            reason = f"The latest {job} run was partial" + (f": {detail}." if detail else ".")
+            reason += " It wrote data and will retry, so the stage is recoverable, not failing."
             if age is not None and age > interval:
                 reason += f" The last complete run was {age // 60} minutes ago."
         elif age is not None and age > interval:
@@ -175,13 +185,16 @@ def ingestion(conn: sqlite3.Connection, *, now: int) -> IngestionHealth:
             reason=reason,
         )
 
-    ok = all(item.status == "fresh" for item in jobs.values())
-    if ok:
+    statuses = {item.status for item in jobs.values()}
+    ok = statuses <= {"fresh", "degraded"}
+    if statuses <= {"fresh"}:
         overall = "healthy"
-    elif any(item.status in ("missing", "failing") for item in jobs.values()):
+    elif statuses & {"missing", "failing"}:
         overall = "failing"
-    else:
+    elif statuses & {"stale"}:
         overall = "stale"
+    else:
+        overall = "degraded"
 
     return IngestionHealth(
         ok=ok,

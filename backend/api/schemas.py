@@ -451,7 +451,10 @@ class HealthResponse(BaseModel):
 class JobHealth(BaseModel):
     job: str
     interval_seconds: int
-    status: str  # fresh | stale | failing | missing
+    #: ``fresh`` healthy and current; ``degraded`` the latest run was partial but wrote data and
+    #: retries (recoverable); ``failing`` the latest run failed; ``stale`` past its interval;
+    #: ``missing`` no run has produced data.
+    status: str
     last_completed: RunInfo | None = None  # newest ok or partial run: the staleness clock
     last_run: RunInfo | None = None
     age_seconds: int | None = None
@@ -460,7 +463,9 @@ class JobHealth(BaseModel):
 
 class IngestionHealth(BaseModel):
     ok: bool
-    status: str  # healthy | stale | failing
+    #: ``ok`` is true for ``healthy`` and ``degraded``: a degraded pipeline still serves current
+    #: data and recovers by itself, so it is not a 503.
+    status: str  # healthy | degraded | stale | failing
     reasons: list[str] = Field(default_factory=list)
     jobs: dict[str, JobHealth] = Field(default_factory=dict)
     failed_runs_24h: int = 0

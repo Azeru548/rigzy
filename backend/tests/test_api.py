@@ -441,28 +441,42 @@ def test_a_stage_with_no_success_is_missing_not_zero(client: TestClient, file_db
     assert body["jobs"]["observe"]["status"] == "stale"
 
 
-def test_a_partial_run_keeps_a_fresh_stage_out_of_healthy(client: TestClient, file_db) -> None:
+def test_a_partial_run_is_degraded_not_failing(client: TestClient, file_db) -> None:
+    """P8: a partial stage wrote data and retries, so it is recoverable and not a 503."""
     for job in ("discover", "resolve", "observe", "cohort_snapshot"):
         _add_job_run(file_db, job, age=600)
     _add_job_run(file_db, "resolve", outcome="partial", age=60)
 
-    body = client.get("/health/ingestion").json()
+    response = client.get("/health/ingestion")
+    body = response.json()
 
-    assert body["ok"] is False
-    assert body["jobs"]["resolve"]["status"] == "failing"
+    assert response.status_code == 200
+    assert body["ok"] is True and body["status"] == "degraded"
+    assert body["jobs"]["resolve"]["status"] == "degraded"
     assert body["partial_runs_24h"] == 1
     assert any("partial" in reason for reason in body["reasons"])
 
 
+def test_a_failed_run_is_still_failing_and_returns_503(client: TestClient, file_db) -> None:
+    for job in ("discover", "resolve", "observe", "cohort_snapshot"):
+        _add_job_run(file_db, job, age=600)
+    _add_job_run(file_db, "resolve", outcome="failed", age=60)
+
+    response = client.get("/health/ingestion")
+
+    assert response.status_code == 503
+    assert response.json()["jobs"]["resolve"]["status"] == "failing"
+
+
 def test_a_partial_run_resets_the_clock_but_not_the_verdict(client: TestClient, file_db) -> None:
-    """A partial run did reach the source, so it is fresh in time — and still not healthy."""
+    """A partial run did reach the source, so it is fresh in time — and still degraded."""
     _add_job_run(file_db, "resolve", age=5 * HOUR)
     _add_job_run(file_db, "resolve", outcome="partial", age=120)
 
     item = client.get("/health/ingestion").json()["jobs"]["resolve"]
 
-    assert item["status"] == "failing"
-    assert item["reason"] == "The latest resolve run was partial."
+    assert item["status"] == "degraded"
+    assert item["reason"].startswith("The latest resolve run was partial.")
     assert item["last_completed"]["outcome"] == "partial"
     assert item["age_seconds"] < 600
 
@@ -508,6 +522,45 @@ def test_responses_do_not_leak_paths_or_secrets(client: TestClient, file_db) -> 
         assert "api_key" not in text.lower()
         assert "rigzy.db" not in text
         assert "api_request" not in text
+
+
+def test_a_request_connection_is_not_bound_to_one_thread(tmp_path: Path) -> None:
+    """P11: Starlette may open, use and close one request's connection on different threads.
+
+    The bug this covers: a sync dependency, the endpoint and the cleanup each run on a
+    threadpool thread of Starlette's choosing, so the connection created by `open_db` was
+    often read on another thread and raised `sqlite3.ProgrammingError` — a 500 for a valid
+    request, under nothing worse than a page loading three endpoints at once.
+    """
+    import threading
+    from types import SimpleNamespace
+
+    from backend.api.deps import open_db
+
+    database = tmp_path / "rigzy.db"
+    database.touch()
+    app = create_app(database)
+    request = SimpleNamespace(app=app, state=SimpleNamespace())
+    dependency = open_db(request)
+    next(dependency)
+
+    outcome: dict = {}
+
+    def read() -> None:
+        outcome["value"] = request.state.db.execute("SELECT 1").fetchone()[0]
+
+    def close() -> None:
+        try:
+            next(dependency)
+        except StopIteration:
+            outcome["closed"] = True
+
+    for step in (read, close):
+        thread = threading.Thread(target=step)
+        thread.start()
+        thread.join()
+
+    assert outcome == {"value": 1, "closed": True}
 
 
 def test_the_api_connection_cannot_write(client: TestClient) -> None:

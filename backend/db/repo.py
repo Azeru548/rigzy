@@ -71,9 +71,9 @@ WHERE s.mint = :mint
 """
 
 LATEST_RUNS_SQL = """
-SELECT job, run_id, started_at, finished_at, outcome
+SELECT job, run_id, started_at, finished_at, outcome, error
 FROM (
-  SELECT job, run_id, started_at, finished_at, outcome,
+  SELECT job, run_id, started_at, finished_at, outcome, error,
          ROW_NUMBER() OVER (PARTITION BY job ORDER BY started_at DESC, run_id DESC) AS rn
   FROM ingest_run
 )

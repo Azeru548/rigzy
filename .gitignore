@@ -18,6 +18,12 @@ var/
 *.db-shm
 .pytest_cache/
 
+# local tool and design artefacts (not part of the product)
+.agents/
+.impeccable/
+.freebuff/
+.vercel/
+
 # frontend build output and dependencies
 frontend/node_modules/
 frontend/.next/

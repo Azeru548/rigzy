@@ -46,6 +46,7 @@ from backend.config import db_path
 from backend.db.migrate import init_db
 from backend.jobs.cohort_snapshot import CohortOptions, run_cohorts
 from backend.jobs.discover import DiscoveryOptions, run_discovery
+from backend.jobs.estimate import CycleEstimate, estimate_cycle
 from backend.jobs.observe import ObserveOptions, run_observation
 from backend.jobs.resolve import ResolveOptions, run_resolution
 from backend.sources.client import ClientConfig, CoinGeckoClient
@@ -211,6 +212,9 @@ class CycleReport:
     finished_at: int = 0
     stages: list[StageOutcome] = field(default_factory=list)
     backup: dict | None = None
+    #: The request estimate this cycle was planned with (P8); ``None`` for a caller that does not
+    #: plan, such as a unit test with fake runners.
+    estimate: CycleEstimate | None = None
 
     @property
     def failed(self) -> bool:
@@ -233,6 +237,8 @@ class CycleReport:
             if stage.detail:
                 bits.append(f"({stage.detail})")
             lines.append(" ".join(bits))
+        if self.estimate is not None:
+            lines.extend(self.estimate.summary())
         if self.backup:
             lines.append(f"  backup           {self.backup.get('status')} {self.backup.get('path', '')}")
         return "\n".join(lines)
@@ -286,11 +292,20 @@ def run_resolve(conn: sqlite3.Connection, now: int) -> tuple[str, str | None, st
     )
 
 
-def run_observe(conn: sqlite3.Connection, now: int) -> tuple[str, str | None, str | None]:
+def run_observe(
+    conn: sqlite3.Connection, now: int, *, limit: int | None = None
+) -> tuple[str, str | None, str | None]:
+    """Observe due tokens, bounded to ``limit`` tokens when the cycle has a plan (P8).
+
+    Tokens above the limit are not lost: they stay due and the next cycle takes them first
+    (``select_work`` orders newest launch first).
+    """
     return _with_client(
         conn,
         "observe",
-        lambda api, _: run_observation(conn, api, ObserveOptions(), now=now),
+        lambda api, _: run_observation(
+            conn, api, ObserveOptions(limit=limit or 0), now=now
+        ),
         now,
     )
 
@@ -334,10 +349,11 @@ def run_cycle(
     dry_run: bool = False,
     skip: tuple[str, ...] = (),
     backup_dir: Path | None = None,
+    estimate: CycleEstimate | None = None,
 ) -> CycleReport:
     """Run every due stage once, in dependency order."""
     runners = runners or DEFAULT_RUNNERS
-    report = CycleReport(started_at=now)
+    report = CycleReport(started_at=now, estimate=estimate)
     ran: dict[str, StageOutcome] = {}
 
     for job in ORDER:
@@ -451,16 +467,36 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def due_map(conn: sqlite3.Connection, *, now: int, force: bool = False) -> dict[str, bool]:
+    """Which stages this cycle will run, for the estimate (same test the cycle uses)."""
+    return {job: is_due(conn, job, now=now, force=force) for job in ORDER}
+
+
 def _run_once(args, path: Path, skip: tuple[str, ...]) -> int:
     conn = None
     try:
         conn = init_db(path)
+        instant = int(time.time())
+        # P8: estimate before spending anything, and use the estimate as the observe bound, so a
+        # cycle that discovers more tokens than expected defers them instead of overspending.
+        estimate = estimate_cycle(
+            conn, now=instant, due=due_map(conn, now=instant, force=args.force)
+        )
+        _log("cycle_estimate", **estimate.as_dict())
+        runners = dict(DEFAULT_RUNNERS)
+        if estimate.observe_limit:
+            observe_limit = estimate.observe_limit
+            runners["observe"] = lambda c, n, _limit=observe_limit: run_observe(
+                c, n, limit=_limit
+            )
         report = run_cycle(
             conn,
-            now=int(time.time()),
+            now=instant,
             force=args.force,
             dry_run=args.dry_run,
             skip=skip,
+            runners=runners,
+            estimate=estimate,
             backup_dir=Path(args.backup_dir) if args.backup_dir else None,
         )
     except sqlite3.Error as exc:
@@ -480,6 +516,7 @@ def _run_once(args, path: Path, skip: tuple[str, ...]) -> int:
                     "started_at": _iso(report.started_at),
                     "finished_at": _iso(report.finished_at),
                     "stages": [stage.as_dict() for stage in report.stages],
+                    "estimate": report.estimate.as_dict() if report.estimate else None,
                     "backup": report.backup,
                 },
                 indent=2,
