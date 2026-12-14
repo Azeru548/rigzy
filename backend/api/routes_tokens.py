@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
 
-from backend.api.deps import open_db
+from backend.api.deps import mint_lock, open_db, open_write_db
 from backend.api.errors import ApiError
 from backend.api.schemas import (
     STATUS_TEXT,
@@ -39,6 +39,7 @@ from backend.api.schemas import (
     PoolBreakdown,
     PriceChangeBlock,
     Quartiles,
+    ResolveResponse,
     RunInfo,
     TimeToPeakBlock,
     TokenDetailResponse,
@@ -57,7 +58,11 @@ from backend.engine.cohorts import (
 )
 from backend.engine.cohorts import age_bucket as bucket_for_age
 from backend.engine.metrics import HOUR, PRICE_HORIZONS
+from backend.jobs.ondemand import run_on_demand
+from backend.sources.client import ClientConfig, CoinGeckoClient
+from backend.sources.coingecko import CoinGeckoOnchain
 from backend.sources.endpoints import InvalidIdentifier, validate_identifier
+from backend.sources.errors import SourceError
 
 router = APIRouter(prefix="/api/tokens", tags=["tokens"], dependencies=[Depends(open_db)])
 
@@ -321,12 +326,138 @@ def _require_token(conn: sqlite3.Connection, mint: str) -> dict:
             status_code=404,
             code="TOKEN_NOT_OBSERVED",
             message=(
-                "Rigzy sees launches from its own discovery feed; this mint was not observed. "
-                "A token that launched before the feed started may be absent."
+                "Rigzy has not observed this mint yet. POST /api/tokens/{mint}/resolve "
+                "runs on-demand discovery for a valid mint; a token that launched before "
+                "the feed started may still be absent if the provider holds no pools for it."
             ),
             mint=mint,
         )
     return row
+
+
+@router.post("/{mint}/resolve", response_model=ResolveResponse)
+def resolve_token(request: Request, mint: str = Depends(valid_mint)) -> ResolveResponse:
+    """On-demand discovery for a valid mint that is absent from the database.
+
+    Registered on the read router, which carries ``Depends(open_db)``, so ``request.state.db``
+    is a query-only connection. This handler never uses it: it opens a separate writable
+    connection, takes the shared per-mint lock so two simultaneous lookups of the same mint
+    collapse into one provider pass, and reuses the existing client and jobs unchanged
+    (budget guard, rate limiter and ledger apply to every call).
+
+    ``no_pools``/``no_eligible_pools`` return 200 with ``observed=False``: the lookup ran
+    and honestly found nothing usable, so the page can say that instead of guessing.
+    Budget and rate-limit outcomes are returned in the payload with HTTP 200, so a
+    server-rendered page can show the reason without treating it as a page failure.
+    The payload's own ``status`` field is the honest signal. A missing key is 503.
+    """
+    with mint_lock(mint):
+        return _resolve_locked(request, mint)
+
+
+def _resolve_locked(request: Request, mint: str) -> ResolveResponse:
+    conn = _write_conn(request)
+    try:
+        client = CoinGeckoClient(ClientConfig.from_env(), conn)
+    except SourceError as exc:
+        _close_write_conn(conn)
+        raise ApiError(
+            status_code=503,
+            code="PROVIDER_UNAVAILABLE",
+            message=f"On-demand discovery is not configured: {exc}",
+            mint=mint,
+        ) from exc
+    try:
+        result = run_on_demand(conn, CoinGeckoOnchain(client), mint)
+    finally:
+        client.close()
+    return _resolve_response(conn, result)
+
+
+def _write_conn(request: Request) -> sqlite3.Connection:
+    """The writable connection for this resolve request, opened once and closed after use.
+
+    ``open_write_db`` is a generator dependency; the resolve handler drives it directly
+    because the shared client must own the connection for the whole provider pass and
+    close it before the client is closed.
+    """
+    generator = open_write_db(request)
+    conn = next(generator)
+    request.state.write_db_generator = generator  # closed by _resolve_response callers
+    return conn
+
+
+def _resolve_response(conn: sqlite3.Connection, result) -> ResolveResponse:
+    """Map an OnDemandResult plus stored counts to the wire shape. Counts come from the
+    database after the run, so candles and metrics are exactly what was persisted."""
+    try:
+        candles = {
+            row["timeframe"]: int(row["n"])
+            for row in conn.execute(
+                "SELECT timeframe, COUNT(*) AS n FROM candle"
+                " WHERE subject IN (?, ?) GROUP BY timeframe",
+                (result.mint, result.canonical_pool or ""),
+            ).fetchall()
+        }
+        metric_row = conn.execute(
+            "SELECT"
+            " COALESCE(SUM(status = 'COMPUTED'), 0) AS computed,"
+            " COALESCE(SUM(status != 'COMPUTED'), 0) AS other"
+            " FROM metric WHERE mint = ?",
+            (result.mint,),
+        ).fetchone()
+        cohort_row = conn.execute(
+            "SELECT COALESCE(SUM(status = 'COMPUTED'), 0) AS n FROM cohort_snapshot WHERE mint = ?",
+            (result.mint,),
+        ).fetchone()
+        metrics_computed = int(metric_row["computed"]) if metric_row else 0
+        metrics_unavailable = int(metric_row["other"]) if metric_row else 0
+        cohorts_computed = int(cohort_row["n"]) if cohort_row else 0
+    except sqlite3.Error:
+        candles, metrics_computed, metrics_unavailable, cohorts_computed = {}, 0, 0, 0
+    finally:
+        _close_write_conn(conn)
+    message = result.detail or ""
+    if result.status == "resolved":
+        message = message or "Token resolved and observed on demand."
+    elif result.status == "resolved_incomplete":
+        message = message or "Token resolved, but the pool list was incomplete."
+    elif result.status == "no_pools":
+        message = message or "The provider returned no pools for this mint."
+    elif result.status == "no_eligible_pools":
+        message = message or "Pools exist, but none can be selected as the canonical launch pool."
+    insufficient = None
+    if result.status in ("resolved", "resolved_incomplete") and metrics_unavailable:
+        insufficient = (
+            f"{metrics_unavailable} metric(s) could not be computed from the available "
+            "history; each keeps its honest status (GAP, UNAVAILABLE or NOT_YET_ELAPSED)."
+        )
+    return ResolveResponse(
+        mint=result.mint,
+        status=result.status,
+        observed=result.observed,
+        message=message,
+        provider_requests=result.provider_calls,
+        canonical_pool=result.canonical_pool,
+        pools_found=result.pools,
+        candles_minute=0,
+        candles_hourly=candles.get("hour", 0),
+        candles_daily=candles.get("day", 0),
+        metrics_computed=metrics_computed,
+        metrics_unavailable=metrics_unavailable,
+        cohorts_computed=cohorts_computed,
+        insufficient_history_detail=insufficient,
+        completed_at=iso(now_epoch()),
+    )
+
+
+def _close_write_conn(conn: sqlite3.Connection) -> None:
+    """Close the writable connection opened by :func:`_write_conn`; errors are ignored
+    because the connection is per-request and the response is already built."""
+    try:
+        conn.close()
+    except sqlite3.Error:
+        pass
 
 
 # --------------------------------------------------------------------------- #

@@ -443,6 +443,50 @@ export function getTokenBenchmarks(mint: string): Promise<Benchmarks> {
   return getJson<Benchmarks>(`/api/tokens/${mint}/benchmarks`);
 }
 
+export interface ResolveResult {
+  mint: string;
+  status: string;
+  observed: boolean;
+  message: string;
+  provider_requests: number;
+  canonical_pool: string | null;
+  pools_found: number;
+  candles_hourly: number;
+  candles_daily: number;
+  metrics_computed: number;
+  metrics_unavailable: number;
+  cohorts_computed: number;
+  insufficient_history_detail: string | null;
+  completed_at: string | null;
+}
+
 export function getHealth(): Promise<Health> {
   return getJson<Health>("/health");
+}
+
+/** Run on-demand discovery for a mint Rigzy has not observed yet. Never cached. */
+export async function resolveToken(mint: string): Promise<ResolveResult> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/tokens/${mint}/resolve`, {
+      method: "POST",
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(503, "API_UNREACHABLE", "The Rigzy API could not be reached.");
+  }
+  if (!response.ok) {
+    let code = "API_ERROR";
+    let message = `The API answered ${response.status}.`;
+    try {
+      const body = (await response.json()) as { error?: { code?: string; message?: string } };
+      code = body.error?.code ?? code;
+      message = body.error?.message ?? message;
+    } catch {
+      // Keep the generic message for a non-JSON error body.
+    }
+    throw new ApiError(response.status, code, message, mint);
+  }
+  return (await response.json()) as ResolveResult;
 }

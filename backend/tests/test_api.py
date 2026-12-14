@@ -124,7 +124,7 @@ def test_unknown_mint_is_a_clear_404(client: TestClient) -> None:
     assert response.status_code == 404
     body = response.json()
     assert body["error"]["code"] == "TOKEN_NOT_OBSERVED"
-    assert "discovery feed" in body["error"]["message"]
+    assert "POST /api/tokens/{mint}/resolve" in body["error"]["message"]
 
 
 def test_partially_populated_token_is_still_viewable(client: TestClient, file_db) -> None:

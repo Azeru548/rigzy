@@ -7,7 +7,9 @@ export default function LoadingToken() {
       <div className={styles.identity}>
         <h1 className={styles.symbol}>Loading launch…</h1>
         <p className={styles.name}>
-          Values and statuses come from persisted candles. Nothing is estimated while this page loads.
+          If Rigzy has not seen this mint before, it now asks the data provider for the launch
+          pools, selects the canonical pool, and collects the available candles. That first
+          lookup can take a few seconds. Nothing is estimated while it runs.
         </p>
       </div>
       <div className={styles.grid} style={{ marginTop: 44 }}>

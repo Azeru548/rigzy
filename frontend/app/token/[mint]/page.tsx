@@ -9,6 +9,7 @@ import {
   getToken,
   getTokenBenchmarks,
   getTokenMetrics,
+  resolveToken,
   type Benchmarks,
   type CrossPoolBlock,
   type FlowBlock,
@@ -43,12 +44,30 @@ function NotObserved({ mint, invalid }: { mint: string; invalid?: boolean }) {
       <p className={styles.stateBody}>
         {invalid
           ? "A mint is 32 to 44 base58 characters. It never contains 0, O, I or l."
-          : "Rigzy sees launches from its own discovery feed. A token that launched before the feed started, or never traded, may be absent. Nothing is fabricated to fill the page."}
+          : "Rigzy tried on-demand discovery for this mint and the provider returned no usable launch pool. Nothing is fabricated to fill the page."}
       </p>
       <p className={`mono ${styles.stateMint}`}>{mint}</p>
       <Link className={styles.back} href="/">
         Search another mint
       </Link>
+    </main>
+  );
+}
+
+function ResolveFailure({ mint, message }: { mint: string; message: string }) {
+  return (
+    <main className={`shell ${styles.state}`} role="alert">
+      <h1 className={styles.stateTitle}>On-demand discovery did not complete.</h1>
+      <p className={styles.stateBody}>{message}</p>
+      <p className={`mono ${styles.stateMint}`}>{mint}</p>
+      <div className={styles.stateActions}>
+        <Link className={styles.stateButton} href={`/token/${mint}`}>
+          Try again
+        </Link>
+        <Link className={styles.back} href="/">
+          Back to search
+        </Link>
+      </div>
     </main>
   );
 }
@@ -590,11 +609,53 @@ export default async function TokenPage({ params }: PageProps) {
   let benchmarks: Benchmarks;
   try {
     detail = await getToken(mint);
-    [metrics, benchmarks] = await Promise.all([getTokenMetrics(mint), getTokenBenchmarks(mint)]);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
-      return <NotObserved mint={mint} />;
+    if (!(error instanceof ApiError) || error.status !== 404) {
+      return <ReadFailure mint={mint} />;
     }
+    // A valid mint Rigzy has never seen: discover it on demand, persist it, then re-read.
+    // The loading skeleton above already told the user discovery is running.
+    try {
+      const resolved = await resolveToken(mint);
+      if (!resolved.observed) {
+        if (resolved.status === "budget_exhausted" || resolved.status === "rate_limited") {
+          return (
+            <ResolveFailure
+              mint={mint}
+              message="The provider budget or rate limit stopped this lookup. No data was invented. Try again later."
+            />
+          );
+        }
+        if (resolved.status === "api_failure" || resolved.status === "auth_failed") {
+          return (
+            <ResolveFailure
+              mint={mint}
+              message={resolved.message || "The data provider did not answer. No data was invented."}
+            />
+          );
+        }
+        return <NotObserved mint={mint} />;
+      }
+      detail = await getToken(mint);
+    } catch (resolveError) {
+      if (resolveError instanceof ApiError && resolveError.status === 422) {
+        return <NotObserved mint={mint} invalid />;
+      }
+      return (
+        <ResolveFailure
+          mint={mint}
+          message={
+            resolveError instanceof ApiError
+              ? resolveError.message
+              : "The resolve request failed. No data was invented."
+          }
+        />
+      );
+    }
+  }
+  try {
+    [metrics, benchmarks] = await Promise.all([getTokenMetrics(mint), getTokenBenchmarks(mint)]);
+  } catch {
     return <ReadFailure mint={mint} />;
   }
 

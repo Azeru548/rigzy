@@ -434,6 +434,32 @@ class DbHealth(BaseModel):
     size_mb: float = 0.0
 
 
+class ResolveResponse(BaseModel):
+    """Outcome of one on-demand lookup for a mint.
+
+    ``status`` is one of ``resolved``, ``resolved_incomplete``, ``not_eligible``,
+    ``no_pools``, ``api_failure``, ``budget_exhausted``, ``rate_limited``, ``auth_failed``.
+    ``observed`` is true only when the mint is now present in the database, so a client can
+    distinguish "analysis ready" from "nothing was collected" without guessing.
+    """
+
+    mint: str
+    status: str
+    observed: bool = False
+    message: str = ""
+    provider_requests: int = 0
+    canonical_pool: str | None = None
+    pools_found: int = 0
+    candles_minute: int = 0
+    candles_hourly: int = 0
+    candles_daily: int = 0
+    metrics_computed: int = 0
+    metrics_unavailable: int = 0
+    cohorts_computed: int = 0
+    insufficient_history_detail: str | None = None
+    completed_at: str | None = None
+
+
 class HealthResponse(BaseModel):
     """Liveness only: the process answers and the database can be read.
 
