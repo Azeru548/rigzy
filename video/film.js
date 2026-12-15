@@ -620,7 +620,7 @@ g6c.append(
   ),
   h("div", { id: "cohortSlots" }, ...cohortSlots),
   slotMarker,
-  h("div", { id: "slotLabel" }, h("b", { text: "8 of 20" }), " measured peers · 48 launches · level MONTH"),
+  h("div", { id: "slotLabel" }, h("b", { text: "8 of 20" }), " measured peers · 48 launches · MONTH"),
   h(
     "div",
     { id: "cohortPanelWrap" },
@@ -1638,7 +1638,7 @@ tl.fromTo("#g6cLine2", { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 
 tl.fromTo("#g6cSub", { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.4 }, 108.8);
 tl.fromTo("#cohortPanelWrap", { autoAlpha: 0, x: 60 }, { autoAlpha: 1, x: 0, duration: 0.6, ease: "power3.out" }, 108.1);
 tl.to(cohortSlots, { autoAlpha: 1, duration: 0.02, stagger: 0.015 }, 108.15);
-tl.fromTo(slotMarker, { autoAlpha: 0, x: 412.5, y: 520 }, { autoAlpha: 1, x: 412.5, y: 644, duration: 0.45, ease: "bounce.out" }, 108.5);
+tl.fromTo(slotMarker, { autoAlpha: 0, x: 369, y: 520 }, { autoAlpha: 1, x: 369, y: 644, duration: 0.45, ease: "bounce.out" }, 108.5);
 tl.fromTo("#slotLabel", { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.35 }, 108.7);
 cohortSlots.forEach((slot, i) => {
   tl.to(slot, { rotation: 88, x: 120 + i * 12, y: -40 - i * 6, autoAlpha: 0, duration: 0.75, ease: "power2.in" }, 116.9 + i * 0.012);
@@ -2169,7 +2169,7 @@ function renderThree(t) {
   }
 
   /* 6 columns */
-  columns.visible = t >= 93.6 && t < 118.2;
+  columns.visible = t >= 93.6 && t < 108.05;
   if (columns.visible) {
     columnsGroup.visible = true;
     const rise = easeInOutCubic(clamp((t - 93.65) / 6.3));
@@ -2177,7 +2177,6 @@ function renderThree(t) {
     columnsGroup.rotation.y = lerp(-0.55, -0.34, rise);
     columnsGroup.rotation.x = lerp(0.18, 0.1, rise);
     columnsGroup.scale.setScalar(lerp(0.82, 1, rise));
-    const exitTip = easeInCubic(clamp((t - 116.8) / 1.2));
     for (let i = 0; i < columnData.length; i += 1) {
       const data = columnData[i];
       let sink = 0;
@@ -2185,18 +2184,12 @@ function renderThree(t) {
         sink = easeInOutCubic(clamp((t - data.sinkStart) / 0.7));
       }
       const h = data.h * (1 - sink * 0.965);
-      dummy.position.set(data.x + exitTip * 1200, 0, data.z);
-      dummy.scale.set(62, Math.max(2, h * (1 - exitTip * 0.6)), 62);
-      dummy.rotation.set(0, 0, exitTip * -1.35 * (i % 2 ? 1 : 0.7));
+      dummy.position.set(data.x, 0, data.z);
+      dummy.scale.set(62, Math.max(2, h), 62);
+      dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
       columns.setMatrixAt(i, dummy.matrix);
-      if (exitTip > 0 && data.matchQuote) {
-        columns.setColorAt(i, tmpColor.set(0xb8f36b));
-      } else if (sink > 0 || !data.matchQuote) {
-        columns.setColorAt(i, tmpColor.set(0x3a4034));
-      } else {
-        columns.setColorAt(i, tmpColor.set(0xb8f36b));
-      }
+      columns.setColorAt(i, tmpColor.set(sink > 0 || !data.matchQuote ? 0x3a4034 : 0xb8f36b));
     }
     columns.instanceMatrix.needsUpdate = true;
     if (columns.instanceColor) columns.instanceColor.needsUpdate = true;

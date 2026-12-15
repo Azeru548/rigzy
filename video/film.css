@@ -231,7 +231,7 @@ body {
 #timerNum {
   position: absolute;
   left: 1240px;
-  top: 404px;
+  top: 466px;
   width: 300px;
   text-align: center;
   font-size: 104px;
@@ -1221,13 +1221,13 @@ body {
   left: 138px;
   top: 620px;
   display: flex;
-  gap: 12px;
+  gap: 9px;
   align-items: flex-end;
   height: 120px;
 }
 
 .slot {
-  width: 27px;
+  width: 24px;
   height: 76px;
   border-radius: 5px;
   border: 1px solid var(--line-strong);
