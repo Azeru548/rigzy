@@ -2,11 +2,10 @@ import type {
   BenchmarkSlot,
   CrossPoolBlock,
   FlowBlock,
-  Metric,
   OutcomeBenchmark,
   TokenMetrics,
 } from "./api";
-import { formatAge, formatDateUtc, formatUtc } from "./format";
+import { formatAge, formatUtc } from "./format";
 
 /**
  * Plain-English readings derived only from values and statuses the API returned.
@@ -32,40 +31,40 @@ const HORIZON_LABELS: Record<string, string> = {
   "7d": "7 days",
 };
 
+const CROSS_WINDOW_LABELS: Record<string, string> = {
+  h24: "24-hour",
+  h6: "6-hour",
+  h1: "1-hour",
+  m30: "30-minute",
+  m15: "15-minute",
+  m5: "5-minute",
+};
+
+export function crossWindowLabel(window: string): string {
+  return CROSS_WINDOW_LABELS[window] ?? window;
+}
+
+/** Computed price horizons only. Missing horizons are summarised once by the page. */
 export function priceInterpretation(metrics: TokenMetrics): string[] {
   const lines: string[] = [];
   for (const key of ["1h", "6h", "24h", "7d"]) {
     const metric = metrics.price_change.horizons[key];
     const label = HORIZON_LABELS[key] ?? key;
-    if (!metric) continue;
-    if (metric.status === "COMPUTED") {
-      const v = metric.value;
-      const direction =
-        v >= 0.5
-          ? "rose strongly"
-          : v > 0.02
-            ? "rose"
-            : v <= -0.5
-              ? "fell strongly"
-              : v < -0.02
-                ? "fell"
-                : "was broadly flat";
-      lines.push(
-        `At ${label} after launch the price ${direction}: ${metric.display} from the launch-hour open. This is why the horizon matters — early moves often do not persist.`,
-      );
-    } else if (metric.status === "UNAVAILABLE") {
-      lines.push(
-        `Price change at ${label} is not measured. ${metric.note ? `Reason: ${metric.note}. ` : ""}The provider holds no series for this launch window, so no value is shown rather than an invented one.`,
-      );
-    } else if (metric.status === "NOT_YET_ELAPSED") {
-      lines.push(
-        `The ${label} horizon has not closed yet. The available history is insufficient to establish a ${label} trend, and Rigzy does not estimate it.`,
-      );
-    } else {
-      lines.push(
-        `Price change at ${label} could not be measured (${metric.status_text}). A missing measurement is not a zero move.`,
-      );
-    }
+    if (!metric || metric.status !== "COMPUTED" || metric.value === null) continue;
+    const v = metric.value;
+    const direction =
+      v >= 0.5
+        ? "rose strongly"
+        : v > 0.02
+          ? "rose"
+          : v <= -0.5
+            ? "fell strongly"
+            : v < -0.02
+              ? "fell"
+              : "was broadly flat";
+    lines.push(
+      `At ${label} after launch the price ${direction}: ${metric.display} from the launch-hour open.`,
+    );
   }
   return lines;
 }
@@ -115,9 +114,9 @@ export function drawdownInterpretation(metrics: TokenMetrics): string {
     return `The largest fall from a peak is not measured (${metric.status_text}). Without it, Rigzy cannot say how far early holders were underwater at the worst point.`;
   }
   const fall = Math.abs(metric.value * 100).toFixed(1);
-  const peak = block.peak_at ? formatDateUtc(block.peak_at) : "an unknown date";
-  const trough = block.trough_at ? formatDateUtc(block.trough_at) : "an unknown date";
-  return `From its highest close on ${peak} to its lowest close on ${trough} within the first week, the pool price fell ${fall}%. Buyers at the peak needed a recovery of that size just to break even.`;
+  const peak = formatUtc(block.peak_at);
+  const trough = formatUtc(block.trough_at);
+  return `From its highest close at ${peak} to its lowest close at ${trough} within the first week, the pool price fell ${fall}%. Buyers at the peak needed a recovery of that size just to break even.`;
 }
 
 export function rangeInterpretation(metrics: TokenMetrics): string {
@@ -159,7 +158,7 @@ export function timeToPeakInterpretation(metrics: TokenMetrics): string {
   if (metric.status !== "COMPUTED" || metric.value === null) {
     return `Time to the highest close is not measured (${metric.status_text}), so Rigzy cannot say whether the launch peaked immediately or built over days.`;
   }
-  const when = block.peak_at ? ` on ${formatDateUtc(block.peak_at)}` : "";
+  const when = block.peak_at ? ` at ${formatUtc(block.peak_at)}` : "";
   const timing =
     metric.value <= 3600
       ? "peaked within the first hour, which is consistent with launch-day excitement rather than sustained building"
@@ -210,21 +209,27 @@ export function crossPoolInterpretation(block: CrossPoolBlock | null): string {
   if (!block.available) {
     return "No cross-pool activity has been stored yet. Rigzy does not infer activity across pools before collection started.";
   }
-  const head = block.windows.h24 ?? block.windows.h6 ?? block.windows.h1;
+  const head = block.windows.h24 ?? block.windows.h6 ?? block.windows.h1 ?? Object.values(block.windows)[0] ?? null;
   if (!head) return "Stored cross-pool windows have no headline total to interpret.";
+  const win = crossWindowLabel(head.window);
   const parts: string[] = [];
   if (head.largest_pool_share !== null) {
     parts.push(
       head.largest_pool_share > 0.5
-        ? `One pool accounts for ${(head.largest_pool_share * 100).toFixed(1)}% of cross-pool volume in the ${head.window} window, so trading is concentrated rather than spread across pools. The canonical-pool metrics still describe the launch pool alone.`
+        ? `One pool accounts for ${(head.largest_pool_share * 100).toFixed(1)}% of the rolling ${win} volume at the latest observation, so trading is concentrated rather than spread across pools. The canonical-pool metrics still describe the launch pool alone.`
         : head.largest_pool_share >= 0.25
-          ? `The largest pool holds ${(head.largest_pool_share * 100).toFixed(1)}% of cross-pool ${head.window} volume — a clear leader, but other pools carry a meaningful share.`
-          : `No single pool dominates: the largest holds only ${(head.largest_pool_share * 100).toFixed(1)}% of cross-pool ${head.window} volume, so activity is spread across venues.`,
+          ? `The largest pool holds ${(head.largest_pool_share * 100).toFixed(1)}% of the rolling ${win} volume at the latest observation — a clear leader, but other pools carry a meaningful share.`
+          : `No single pool dominates: the largest holds only ${(head.largest_pool_share * 100).toFixed(1)}% of the rolling ${win} volume at the latest observation, so activity is spread across venues.`,
     );
   }
   parts.push(
-    `${block.pools_with_observations} of ${block.pools_total} known pools have observations. ${head.coverage_note}.`,
+    head.complete
+      ? `All ${head.pools_total} known pools contributed to this observation (${formatUtc(head.observed_at)}).`
+      : `${head.pools_observed} of ${head.pools_total} known pools contributed to this observation (${formatUtc(head.observed_at)}). Coverage is incomplete, so this rolling ${win} total is not token-wide.`,
   );
+  if (head.canonical?.share_of_total !== null && head.canonical?.share_of_total !== undefined) {
+    parts.push(`The launch pool contributed ${(head.canonical.share_of_total * 100).toFixed(1)}% of that total.`);
+  }
   return parts.join(" ");
 }
 
@@ -273,40 +278,203 @@ export function cohortInterpretation(slot: BenchmarkSlot): string {
   return `At ${horizon.toLowerCase()}, this token ranks ${vs}: the ${pctile}th percentile of ${snapshot.n_computed} measured peers (level ${snapshot.level.toLowerCase().replaceAll("_", " ")}).`;
 }
 
-/** The lead findings: strongest computed signals first, honest gaps where they matter. */
-export function keyFindings(
-  metrics: TokenMetrics,
-  flow: FlowBlock | null,
-  outcomes: OutcomesLike,
-  benchmarks: BenchmarkSlot[],
-): string[] {
-  const findings: string[] = [];
-  findings.push(volumeInterpretation(metrics, 0));
-  const drawdown = drawdownInterpretation(metrics);
-  if (metrics.max_drawdown.metric.status === "COMPUTED") findings.push(drawdown);
-  const price24 = metrics.price_change.horizons["24h"];
-  if (price24 && price24.status === "COMPUTED") {
-    findings.push(
-      `Price at 24 hours was ${price24.value >= 0 ? "+" : ""}${(price24.value * 100).toFixed(1)}% from the launch-hour open — ${price24.value >= 0 ? "higher" : "lower"} than where trading began.`,
-    );
-  } else if (price24) {
-    findings.push(
-      `The 24-hour price change is not measured (${price24.status_text.toLowerCase()}), so Rigzy makes no claim about the first-day price path for this token.`,
-    );
-  }
-  const firstOutcome = outcomes.benchmarks.find((b) => b.status === "COMPUTED");
-  if (firstOutcome) findings.push(outcomeInterpretation(firstOutcome));
-  else if (outcomes.benchmarks.some((b) => b.subject_status === "COMPUTED")) {
-    findings.push(
-      "This token has measured outcomes, but fewer than 20 comparable launches are measured for its cohort, so no percentile ranking is published yet.",
-    );
-  }
-  const computedCohort = benchmarks.find((s) => s.snapshot?.status === "COMPUTED");
-  if (computedCohort) findings.push(cohortInterpretation(computedCohort));
-  if (flow?.available) findings.push(flowInterpretation(flow));
-  return findings.slice(0, 4);
+export type FindingKey =
+  | "price"
+  | "volume_decay"
+  | "max_drawdown"
+  | "outcome"
+  | "cohort"
+  | "time_to_peak"
+  | "flow"
+  | "inactivity"
+  | "cross_pool";
+
+export interface Finding {
+  key: FindingKey;
+  /** The exact benchmark entry behind this finding, when there is one. */
+  sourceKey?: string;
+  title: string;
+  value: string;
+  interpretation: string;
 }
 
 interface OutcomesLike {
   benchmarks: OutcomeBenchmark[];
+}
+
+/**
+ * The lead findings: strongest computed signals first, honest gaps where they matter.
+ * Priority follows analytical relevance: headline price move, post-launch volume fade,
+ * peak drawdown, a published peer rank, then timing, flow, inactivity and cross-pool spread.
+ */
+export function keyFindings(
+  metrics: TokenMetrics,
+  flow: FlowBlock | null,
+  crossPool: CrossPoolBlock | null,
+  outcomes: OutcomesLike,
+  benchmarks: BenchmarkSlot[],
+): Finding[] {
+  const findings: Finding[] = [];
+
+  const price24 = metrics.price_change.horizons["24h"];
+  if (price24 && price24.status === "COMPUTED") {
+    const direction =
+      price24.value > 0.02
+        ? "Price was higher at 24 hours than at launch"
+        : price24.value < -0.02
+          ? "Price was lower at 24 hours than at launch"
+          : "Price was broadly flat at 24 hours";
+    findings.push({
+      key: "price",
+      title: direction,
+      value: price24.display,
+      interpretation: `From the launch-hour open, the price changed by ${price24.display} by the close of the 24-hour horizon. This is a measured move at a fixed horizon, not a forecast.`,
+    });
+  }
+
+  const volumeMetric = metrics.volume_decay.metric;
+  if (volumeMetric.status === "COMPUTED") {
+    const ratio = volumeMetric.value;
+    const title =
+      ratio < 0.5
+        ? "Trading volume faded sharply after launch"
+        : ratio < 0.9
+          ? "Trading volume declined after launch"
+          : ratio <= 1.1
+            ? "Trading volume held steady after launch"
+            : "Trading volume grew after launch";
+    findings.push({
+      key: "volume_decay",
+      title,
+      value: volumeMetric.display ?? `${ratio.toFixed(2)}×`,
+      interpretation: volumeInterpretation(metrics, 0),
+    });
+  }
+
+  const drawdown = metrics.max_drawdown;
+  if (drawdown.metric.status === "COMPUTED") {
+    const fall = Math.abs(drawdown.metric.value);
+    const title =
+      fall >= 0.5
+        ? "Price fell sharply from its peak"
+        : fall >= 0.2
+          ? "Price pulled back from its peak"
+          : "Price held close to its peak";
+    findings.push({
+      key: "max_drawdown",
+      title,
+      value: drawdown.metric.display ?? `${(fall * 100).toFixed(1)}%`,
+      interpretation: drawdownInterpretation(metrics),
+    });
+  }
+
+  const firstOutcome = outcomes.benchmarks.find(
+    (entry) => entry.status === "COMPUTED" && entry.percentile !== null,
+  );
+  if (firstOutcome && firstOutcome.percentile !== null) {
+    const percentile = Math.round(firstOutcome.percentile * 100);
+    const position =
+      firstOutcome.percentile < 0.4
+        ? "below most comparable launches"
+        : firstOutcome.percentile > 0.6
+          ? "above most comparable launches"
+          : "near the middle of comparable launches";
+    findings.push({
+      key: "outcome",
+      sourceKey: `outcome:${firstOutcome.key}`,
+      title: `${firstOutcome.label} ranks ${position}`,
+      value: `${percentile}th percentile`,
+      interpretation: outcomeInterpretation(firstOutcome),
+    });
+  }
+
+  const computedCohort = benchmarks.find((slot) => slot.snapshot?.status === "COMPUTED");
+  if (computedCohort?.snapshot && computedCohort.snapshot.percentile !== null) {
+    findings.push({
+      key: "cohort",
+      sourceKey: `cohort:${computedCohort.horizon}`,
+      title: `Ranked among comparable launches at ${(HORIZON_LABELS[computedCohort.horizon] ?? computedCohort.horizon).toLowerCase()}`,
+      value: computedCohort.snapshot.percentile_display ?? `${Math.round(computedCohort.snapshot.percentile * 100)}th percentile`,
+      interpretation: cohortInterpretation(computedCohort),
+    });
+  }
+
+  const ttp = metrics.time_to_peak;
+  if (ttp.metric.status === "COMPUTED") {
+    const seconds = ttp.metric.value;
+    const title =
+      seconds <= 3600
+        ? "The launch price peaked within the first hour"
+        : seconds <= 86400
+          ? "The launch price peaked on day one"
+          : seconds <= 3 * 86400
+            ? "The launch price peaked a few days after launch"
+            : "The launch price peaked late in the first week";
+    findings.push({
+      key: "time_to_peak",
+      title,
+      value: ttp.metric.display ?? formatAge(seconds),
+      interpretation: timeToPeakInterpretation(metrics),
+    });
+  }
+
+  const h24 = flow?.windows.h24;
+  if (flow?.available && h24 && h24.buy_share !== null) {
+    const share = h24.buy_share;
+    const title =
+      share > 0.55
+        ? "Buyers outnumbered sellers at the last observation"
+        : share < 0.45
+          ? "Sellers outnumbered buyers at the last observation"
+          : "Buying and selling were balanced at the last observation";
+    findings.push({
+      key: "flow",
+      title,
+      value: `${(share * 100).toFixed(1)}% buys`,
+      interpretation: flowInterpretation(flow),
+    });
+  }
+
+  const inactivity = metrics.inactivity_24h;
+  if (inactivity.metric.status === "COMPUTED") {
+    const zero = inactivity.zero_buckets ?? 0;
+    const observed = inactivity.observed_buckets ?? 0;
+    const title =
+      zero === 0
+        ? "Trading was active in every opening hour"
+        : zero / Math.max(observed, 1) > 0.25
+          ? "Opening hours included long quiet stretches"
+          : "Opening hours were mostly continuous";
+    findings.push({
+      key: "inactivity",
+      title,
+      value: inactivity.metric.display ?? `${zero} of ${observed} hours`,
+      interpretation: inactivityInterpretation(metrics),
+    });
+  }
+
+  if (crossPool?.available) {
+    const head = crossPool.windows.h24 ?? crossPool.windows.h6 ?? crossPool.windows.h1 ?? Object.values(crossPool.windows)[0] ?? null;
+    if (head) {
+      const win = crossWindowLabel(head.window);
+      const title =
+        head.largest_pool_share !== null && head.largest_pool_share > 0.5
+          ? "Trading is concentrated in one pool"
+          : head.largest_pool_share !== null && head.largest_pool_share >= 0.25
+            ? "One pool leads cross-pool trading"
+            : "Cross-pool trading is spread across venues";
+      const value =
+        head.largest_pool_share !== null
+          ? `${(head.largest_pool_share * 100).toFixed(1)}% in largest pool`
+          : `${head.pools_observed} of ${head.pools_total} pools contributed`;
+      findings.push({
+        key: "cross_pool",
+        title: `${title} (rolling ${win} volume)`,
+        value,
+        interpretation: crossPoolInterpretation(crossPool),
+      });
+    }
+  }
+
+  return findings.slice(0, 3);
 }

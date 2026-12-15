@@ -10,11 +10,11 @@ interface MetricTileProps {
   /** "movement" colours a computed value by sign; "neutral" never does. */
   tone?: "movement" | "neutral";
   detail?: string;
-  /** The one ivory reversed plate on the rack. */
-  reversed?: boolean;
+  /** True in the token report's technical details, where tiles are open rows rather than cards. */
+  bare?: boolean;
 }
 
-export function MetricTile({ label, metric, tone = "movement", detail, reversed = false }: MetricTileProps) {
+export function MetricTile({ label, metric, tone = "movement", detail, bare = false }: MetricTileProps) {
   const computed = metric.status === "COMPUTED";
   const valueClass =
     !computed || tone === "neutral"
@@ -26,13 +26,17 @@ export function MetricTile({ label, metric, tone = "movement", detail, reversed 
           : styles.neutralValue;
 
   return (
-    <div className={`${styles.tile} ${reversed ? styles.reversed : ""}`} tabIndex={0} title={`${label}: ${computed ? metric.display : metric.status_text}`}>
+    <div
+      className={`${styles.tile} ${bare ? styles.bare : ""}`}
+      tabIndex={0}
+      title={`${label}: ${computed ? metric.display : metric.status_text}`}
+    >
       <div className={styles.head}>
         <span className={styles.label}>{label}</span>
-        <StatusBadge status={metric.status} onIvory={reversed} />
+        <StatusBadge status={metric.status} />
       </div>
 
-      <div className={`mono ${styles.value} ${computed ? "" : styles.valueStatus} ${valueClass}`}>
+      <div className={`${styles.value} ${computed ? "" : styles.valueStatus} ${valueClass}`}>
         {computed ? metric.display : metric.status_text}
       </div>
 

@@ -73,7 +73,7 @@ function SnapshotBody({ slot }: { slot: BenchmarkSlot }) {
               style={{ width: `${Math.min(100, (snapshot.n_computed / snapshot.peers_required) * 100)}%` }}
             />
           </div>
-          <span className={`mono ${styles.progressLabel}`}>
+          <span className={styles.progressLabel}>
             {snapshot.n_computed} of {snapshot.peers_required} launches
           </span>
         </div>
@@ -89,25 +89,25 @@ function SnapshotBody({ slot }: { slot: BenchmarkSlot }) {
     <div>
       <div className={styles.scoreRow}>
         <div>
-          <span className={`mono ${styles.percentile}`}>{snapshot.percentile_display}</span>
+          <span className={styles.percentile}>{snapshot.percentile_display}</span>
           <span className={styles.percentileUnit}>percentile</span>
         </div>
         <dl className={styles.quartiles}>
           <div>
             <dt>p25</dt>
-            <dd className="mono">{asPercent(snapshot.quartiles?.p25 ?? null)}</dd>
+            <dd>{asPercent(snapshot.quartiles?.p25 ?? null)}</dd>
           </div>
           <div>
             <dt>median</dt>
-            <dd className="mono">{asPercent(snapshot.quartiles?.p50 ?? null)}</dd>
+            <dd>{asPercent(snapshot.quartiles?.p50 ?? null)}</dd>
           </div>
           <div>
             <dt>p75</dt>
-            <dd className="mono">{asPercent(snapshot.quartiles?.p75 ?? null)}</dd>
+            <dd>{asPercent(snapshot.quartiles?.p75 ?? null)}</dd>
           </div>
           <div>
             <dt>p90</dt>
-            <dd className="mono">{asPercent(snapshot.quartiles?.p90 ?? null)}</dd>
+            <dd>{asPercent(snapshot.quartiles?.p90 ?? null)}</dd>
           </div>
         </dl>
       </div>
@@ -116,7 +116,7 @@ function SnapshotBody({ slot }: { slot: BenchmarkSlot }) {
 
       <p className={styles.meta}>
         {snapshot.n_computed} comparable launches of {snapshot.n_peers} in the cell · level{" "}
-        {snapshot.level} · snapshot {formatUtc(snapshot.snapshot_at)}
+        {snapshot.level} · snapshot <span className="mono">{formatUtc(snapshot.snapshot_at)}</span>
       </p>
       <p className={styles.meta}>{describeLevel(snapshot.level, snapshot.window_start, snapshot.window_end)}</p>
       {Object.keys(snapshot.excluded_by_status).length > 0 ? (

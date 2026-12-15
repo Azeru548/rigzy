@@ -4,9 +4,9 @@
 
 .row {
   display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 28px;
-  padding: 28px 0;
+  grid-template-columns: 120px 1fr;
+  gap: 24px;
+  padding: 24px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -14,13 +14,13 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
 }
 
 .horizon {
-  font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 650;
   color: var(--ink);
 }
 
@@ -32,62 +32,69 @@
 }
 
 .percentile {
-  font-size: 38px;
-  font-weight: 800;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 34px;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--accent);
 }
 
 .percentileUnit {
   margin-left: 8px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 
 .quartiles {
   display: flex;
-  gap: 26px;
+  gap: 24px;
   margin: 0;
 }
 
 .quartiles div { display: flex; flex-direction: column; gap: 2px; }
 
 .quartiles dt {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--muted);
 }
 
-.quartiles dd { margin: 0; font-size: 14px; color: var(--ink); }
+.quartiles dd {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  color: var(--ink);
+}
 
-.chart { margin-top: 20px; max-width: 620px; }
+.chart { margin-top: 18px; max-width: 620px; }
 
 .axis {
   display: flex;
   justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
   color: var(--muted);
   margin-bottom: 8px;
 }
 
 .track {
   position: relative;
-  height: 12px;
+  height: 10px;
   background: var(--line);
-  border-radius: 999px;
+  border-radius: 3px;
 }
 
 .band {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: #6f7a64;
-  border-radius: 999px;
+  background: #626d58;
+  border-radius: 3px;
 }
 
 .mid {
@@ -105,38 +112,44 @@
   width: 4px;
   margin-left: -2px;
   background: var(--accent);
-  border-radius: 999px;
+  border-radius: 2px;
 }
 
-.legend { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.legend { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
 
-.reason { font-size: 15px; color: var(--ink-2); max-width: 62ch; }
+.reason { font-size: 14px; line-height: 1.55; color: var(--ink-2); max-width: 62ch; }
 
 .progress {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 14px;
+  margin-top: 12px;
   max-width: 440px;
 }
 
 .progressTrack {
   flex: 1;
-  height: 8px;
+  height: 6px;
   background: var(--line);
-  border-radius: 999px;
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .progressFill { height: 100%; background: var(--accent); }
 
-.progressLabel { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.progressLabel {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
 
-.meta { margin-top: 10px; font-size: 13px; color: var(--muted); max-width: 72ch; }
+.meta { margin-top: 9px; font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 72ch; }
 
 @media (max-width: 640px) {
-  .row { grid-template-columns: 1fr; gap: 14px; padding: 24px 0; }
+  .row { grid-template-columns: 1fr; gap: 12px; padding: 20px 0; }
   .rowHead { flex-direction: row; align-items: center; justify-content: space-between; }
-  .percentile { font-size: 32px; }
+  .percentile { font-size: 30px; }
   .quartiles { gap: 18px; flex-wrap: wrap; }
 }

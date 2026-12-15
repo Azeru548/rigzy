@@ -1,29 +1,39 @@
 .chart {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 22px;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.unframed {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 
 .chartHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
+  gap: 4px 16px;
   margin-bottom: 14px;
 }
 
 .chartTitle {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--ink);
 }
 
 .unit {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
-  white-space: nowrap;
 }
 
 .plotWrap {
@@ -44,18 +54,19 @@
 
 .zeroLine {
   stroke: var(--line-strong);
-  stroke-width: 1.5;
+  stroke-width: 1.25;
 }
 
 .axisText {
   fill: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
 }
 
 .area {
   fill: var(--accent);
-  opacity: 0.12;
+  opacity: 0.09;
 }
 
 .point, .bar {
@@ -74,26 +85,31 @@
   right: 8px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   background: var(--elevated);
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 10px 14px;
-  font-size: 13px;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
   color: var(--ink-2);
   pointer-events: none;
   max-width: 280px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
 }
 
 .tooltip strong {
   color: var(--ink);
-  font-size: 16px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .pointList {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   list-style: none;
   margin: 14px 0 0;
   padding: 0;
@@ -102,20 +118,21 @@
 .pointButton {
   display: inline-flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   align-items: flex-start;
   background: transparent;
   color: var(--ink-2);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 11px;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--font-sans);
   font-size: 12px;
   cursor: pointer;
   transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
 }
 
 .pointButton:hover {
-  border-color: var(--accent);
+  border-color: var(--line-strong);
   color: var(--ink);
 }
 
@@ -125,35 +142,41 @@
   color: var(--ink);
 }
 
+.pointValue, .num {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
 .empty {
   background: var(--surface);
   border: 1px dashed var(--line-strong);
-  border-radius: 14px;
-  padding: 24px 22px;
+  border-radius: 10px;
+  padding: 20px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
 }
 
 .emptyTitle {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--ink);
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .bullet {
   margin: 0;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 22px;
+  border-radius: 10px;
+  padding: 20px;
 }
 
 .bulletTrack {
   position: relative;
-  height: 14px;
+  height: 12px;
   background: var(--line);
-  border-radius: 999px;
+  border-radius: 3px;
   margin-top: 4px;
 }
 
@@ -161,8 +184,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: #6f7a64;
-  border-radius: 999px;
+  background: #626d58;
+  border-radius: 3px;
 }
 
 .bulletMid {
@@ -179,7 +202,7 @@
   bottom: -7px;
   width: 5px;
   margin-left: -2.5px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--surface);
 }
@@ -188,8 +211,9 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 10px;
-  font-family: var(--font-mono);
+  margin-top: 12px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--muted);
 }
@@ -197,7 +221,7 @@
 .bulletRows {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 28px;
+  gap: 8px 28px;
   list-style: none;
   margin: 16px 0 0;
   padding: 14px 0 0;
@@ -217,13 +241,13 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 14px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink-2);
   margin-bottom: 10px;
 }
 
 .splitTitle {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   text-align: center;
 }
@@ -231,17 +255,18 @@
 .splitTrack {
   position: relative;
   display: flex;
-  height: 16px;
-  border-radius: 999px;
+  height: 12px;
+  border-radius: 3px;
   overflow: hidden;
   background: var(--red);
+  opacity: 0.95;
 }
 
 .splitLeft {
   display: block;
   height: 100%;
   background: var(--accent);
-  transition: width 200ms ease;
+  transition: width 180ms ease;
 }
 
 .splitMid {
@@ -262,16 +287,134 @@
   display: flex;
   justify-content: space-between;
   margin-top: 8px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--muted);
 }
 
+/* Compact finding visuals */
+.findingVisual {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.dropTrack {
+  position: relative;
+  height: 76px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.dropFill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--red);
+  opacity: 0.8;
+}
+
+.dropLabels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.dropTag {
+  color: var(--muted);
+  margin-right: 6px;
+  font-size: 11.5px;
+}
+
+.visualNote {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.visualNote strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.timeTrack {
+  position: relative;
+  height: 14px;
+  background: var(--line);
+  border-radius: 3px;
+  margin-top: 12px;
+}
+
+.timeMarker {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--accent);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.timeAxis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.deltaTrack {
+  position: relative;
+  height: 18px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.deltaZero {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--line-strong);
+  z-index: 1;
+}
+
+.deltaPos, .deltaNeg { position: absolute; top: 0; bottom: 0; opacity: 0.85; }
+.deltaPos { background: var(--accent); }
+.deltaNeg { background: var(--red); }
+
+.shareTrack {
+  height: 14px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.shareFill { display: block; height: 100%; background: var(--red); opacity: 0.85; }
+
 @media (max-width: 640px) {
-  .chart, .bullet { padding: 18px 16px; }
+  .chart, .bullet { padding: 16px; }
   .bulletRows { grid-template-columns: 1fr; }
   .tooltip { position: static; margin-top: 10px; max-width: none; }
   .splitHead { flex-wrap: wrap; }
+  .findingVisual { padding: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

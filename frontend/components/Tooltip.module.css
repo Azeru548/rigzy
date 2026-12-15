@@ -16,27 +16,60 @@
   bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%) translateY(2px);
+  width: max-content;
+  max-width: min(280px, calc(100vw - 32px));
   background: var(--elevated);
   color: var(--ink);
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 7px 10px;
+  border-radius: 6px;
+  padding: 8px 10px;
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
-  max-width: 260px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms ease, transform 160ms ease;
-  z-index: 30;
+  z-index: 40;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.alignStart .bubble {
+  left: 0;
+  transform: translateX(0) translateY(2px);
+}
+
+.alignCenter .bubble {
+  left: 50%;
+  transform: translateX(-50%) translateY(2px);
+}
+
+.alignEnd .bubble {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(2px);
 }
 
 .wrap:hover .bubble,
 .wrap:focus-visible .bubble,
 .wrap:focus-within .bubble {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+}
+
+.alignStart:hover .bubble,
+.alignStart:focus-visible .bubble,
+.alignStart:focus-within .bubble,
+.alignEnd:hover .bubble,
+.alignEnd:focus-visible .bubble,
+.alignEnd:focus-within .bubble {
+  transform: translate(0, 0);
+}
+
+.alignCenter:hover .bubble,
+.alignCenter:focus-visible .bubble,
+.alignCenter:focus-within .bubble {
+  transform: translate(-50%, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

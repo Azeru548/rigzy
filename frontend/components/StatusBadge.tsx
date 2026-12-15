@@ -18,16 +18,13 @@ const TONE: Record<string, string> = {
 export function StatusBadge({
   status,
   label,
-  onIvory = false,
 }: {
   status: string;
   label?: string;
-  /** True when the badge sits on an ivory pane, where bright tones need darkening. */
-  onIvory?: boolean;
 }) {
   const tone = TONE[status] ?? styles.gap;
   return (
-    <span className={`mono ${styles.badge} ${tone} ${onIvory ? styles.onIvory : ""}`}>
+    <span className={`${styles.badge} ${tone}`}>
       <span className={styles.cell} aria-hidden="true" />
       {label ?? status.replaceAll("_", " ").toLowerCase()}
     </span>

@@ -1,19 +1,19 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   white-space: nowrap;
   line-height: 1.3;
 }
 
 .cell {
   flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   display: inline-block;
 }
@@ -26,12 +26,3 @@
 
 .gap { color: var(--red); }
 .gap .cell { background: var(--red); }
-
-.onIvory.ok, .onIvory.wait, .onIvory.gap { color: inherit; }
-/* Keep status colours on light backgrounds; text stays readable. */
-.onIvory.ok { color: var(--green); }
-.onIvory.wait { color: var(--amber); }
-.onIvory.gap { color: var(--red); }
-.onIvory.ok .cell { background: var(--green); }
-.onIvory.wait .cell { border-color: var(--amber); background: transparent; }
-.onIvory.gap .cell { background: var(--red); border: 0; }

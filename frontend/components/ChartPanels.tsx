@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { formatCount, formatUsd, formatUtc } from "@/lib/format";
+
 import { SplitBar } from "./charts";
 import styles from "./ChartPanels.module.css";
 
@@ -11,6 +13,9 @@ export interface FlowWindowOption {
   buyShare: number | null;
   buys: number | null;
   sells: number | null;
+  volumeUsd?: number | null;
+  uniqueTraders?: number | null;
+  observedAt?: string | null;
 }
 
 export function FlowWindowPicker({ windows }: { windows: FlowWindowOption[] }) {
@@ -34,14 +39,30 @@ export function FlowWindowPicker({ windows }: { windows: FlowWindowOption[] }) {
         ))}
       </div>
       {current ? (
-        <SplitBar
-          label={`${current.label} buys vs sells`}
-          leftLabel="Buys"
-          rightLabel="Sells"
-          leftValue={current.buys}
-          rightValue={current.sells}
-          leftShare={current.buyShare}
-        />
+        <>
+          <SplitBar
+            label={`${current.label} buys vs sells`}
+            leftLabel="Buys"
+            rightLabel="Sells"
+            leftValue={current.buys}
+            rightValue={current.sells}
+            leftShare={current.buyShare}
+          />
+          <dl className={styles.metaRow}>
+            <div>
+              <dt>Volume</dt>
+              <dd>{formatUsd(current.volumeUsd)}</dd>
+            </div>
+            <div>
+              <dt>Unique traders</dt>
+              <dd>{current.uniqueTraders === null || current.uniqueTraders === undefined ? "—" : formatCount(current.uniqueTraders)}</dd>
+            </div>
+            <div>
+              <dt>Observed</dt>
+              <dd className="mono">{formatUtc(current.observedAt ?? null)}</dd>
+            </div>
+          </dl>
+        </>
       ) : null}
     </div>
   );

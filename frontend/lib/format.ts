@@ -60,6 +60,18 @@ export function describeLevel(level: string, windowStart: string | null, windowE
   }
 }
 
+/** USD amount with a fixed number of fraction digits. Missing values stay unavailable, never zero. */
+export function formatUsd(value: number | null | undefined, fractionDigits = 2): string {
+  if (value === null || value === undefined) return "—";
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits })}`;
+}
+
+/** A share as a percent. Missing values stay unavailable, never zero. */
+export function formatPercent(value: number | null | undefined, fractionDigits = 1): string {
+  if (value === null || value === undefined) return "—";
+  return `${(value * 100).toFixed(fractionDigits)}%`;
+}
+
 /** Position of a value inside a [min, max] range, clamped to 0..1. */
 export function positionInRange(value: number | null, min: number | null, max: number | null): number | null {
   if (value === null || min === null || max === null) return null;

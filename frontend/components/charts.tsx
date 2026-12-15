@@ -18,6 +18,13 @@ function formatValue(format: ValueFormat, value: number): string {
 
 function formatAxis(format: ValueFormat, value: number): string {
   if (format === "percent") return `${Math.round(value * 100)}%`;
+  if (format === "usd") {
+    if (Math.abs(value) < 0.005) return "$0.00";
+    if (Math.abs(value) < 10) {
+      const text = Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return value < 0 ? `-$${text}` : `$${text}`;
+    }
+  }
   return formatValue(format, value);
 }
 
@@ -35,8 +42,12 @@ interface SeriesChartProps {
   points: ChartPoint[];
   emptyText: string;
   format: ValueFormat;
+  /** Plain label under the time axis, for example "Observation time (UTC)". */
+  xLabel?: string;
   /** Signed series get a zero line and green/red by final direction. */
   signed?: boolean;
+  /** False inside the overview panel, where the panel already supplies the surface. */
+  framed?: boolean;
 }
 
 function niceTicks(min: number, max: number, count: number): number[] {
@@ -51,14 +62,14 @@ function niceTicks(min: number, max: number, count: number): number[] {
   return ticks.length >= 2 ? ticks : [min, max];
 }
 
-export function SeriesChart({ title, unit, points, emptyText, format, signed = false }: SeriesChartProps) {
+export function SeriesChart({ title, unit, points, emptyText, format, xLabel, signed = false, framed = true }: SeriesChartProps) {
   const [active, setActive] = useState<number | null>(null);
   const W = 640;
   const H = 240;
   const padL = 58;
   const padR = 14;
   const padT = 14;
-  const padB = 34;
+  const padB = xLabel ? 50 : 34;
 
   const geom = useMemo(() => {
     if (points.length < 2) return null;
@@ -81,11 +92,11 @@ export function SeriesChart({ title, unit, points, emptyText, format, signed = f
     const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
     const area = `${line} L${x(points.length - 1).toFixed(1)},${(H - padB).toFixed(1)} L${x(0).toFixed(1)},${(H - padB).toFixed(1)} Z`;
     return { min, max, x, y, line, area, ticks: niceTicks(min, max, 4) };
-  }, [points, signed]);
+  }, [points, signed, padB]);
 
   if (!geom) {
     return (
-      <div className={styles.empty}>
+      <div className={`${styles.empty} ${framed ? "" : styles.unframed}`}>
         <p className={styles.emptyTitle}>{title}</p>
         <p>{emptyText}</p>
       </div>
@@ -99,7 +110,7 @@ export function SeriesChart({ title, unit, points, emptyText, format, signed = f
   const xAt = (i: number) => padL + (i / (points.length - 1)) * (W - padL - padR);
 
   return (
-    <div className={styles.chart}>
+    <div className={`${styles.chart} ${framed ? "" : styles.unframed}`}>
       <div className={styles.chartHead}>
         <h3 className={styles.chartTitle}>{title}</h3>
         <span className={styles.unit}>{unit}</span>
@@ -144,16 +155,21 @@ export function SeriesChart({ title, unit, points, emptyText, format, signed = f
               />
             </g>
           ))}
-          <text x={padL} y={H - 10} className={styles.axisText}>
+          <text x={padL} y={xLabel ? H - 26 : H - 10} className={styles.axisText}>
             {formatUtc(points[0]!.at)}
           </text>
-          <text x={W - padR} y={H - 10} textAnchor="end" className={styles.axisText}>
+          <text x={W - padR} y={xLabel ? H - 26 : H - 10} textAnchor="end" className={styles.axisText}>
             {formatUtc(last.at)}
           </text>
+          {xLabel ? (
+            <text x={(padL + W - padR) / 2} y={H - 6} textAnchor="middle" className={styles.axisText}>
+              {xLabel}
+            </text>
+          ) : null}
         </svg>
         {activePoint ? (
           <div className={styles.tooltip} role="status" aria-live="polite">
-            <strong className="mono">{activePoint.display}</strong>
+            <strong>{activePoint.display}</strong>
             <span>
               {activePoint.label} · {formatUtc(activePoint.at)}
             </span>
@@ -172,7 +188,7 @@ export function SeriesChart({ title, unit, points, emptyText, format, signed = f
               aria-label={`Show ${point.label}, ${point.display}, ${formatUtc(point.at)}`}
             >
               <span>{point.label}</span>
-              <span className="mono">{point.display}</span>
+              <span className={styles.pointValue}>{point.display}</span>
             </button>
           </li>
         ))}
@@ -187,9 +203,10 @@ interface BarChartProps {
   points: ChartPoint[];
   emptyText: string;
   format: ValueFormat;
+  framed?: boolean;
 }
 
-export function BarChart({ title, unit, points, emptyText, format }: BarChartProps) {
+export function BarChart({ title, unit, points, emptyText, format, framed = true }: BarChartProps) {
   const [active, setActive] = useState<number | null>(null);
   const W = 640;
   const H = 240;
@@ -209,7 +226,7 @@ export function BarChart({ title, unit, points, emptyText, format }: BarChartPro
 
   if (!geom) {
     return (
-      <div className={styles.empty}>
+      <div className={`${styles.empty} ${framed ? "" : styles.unframed}`}>
         <p className={styles.emptyTitle}>{title}</p>
         <p>{emptyText}</p>
       </div>
@@ -221,7 +238,7 @@ export function BarChart({ title, unit, points, emptyText, format }: BarChartPro
   const zeroY = H - padB;
 
   return (
-    <div className={styles.chart}>
+    <div className={`${styles.chart} ${framed ? "" : styles.unframed}`}>
       <div className={styles.chartHead}>
         <h3 className={styles.chartTitle}>{title}</h3>
         <span className={styles.unit}>{unit}</span>
@@ -273,7 +290,7 @@ export function BarChart({ title, unit, points, emptyText, format }: BarChartPro
         </svg>
         {activePoint ? (
           <div className={styles.tooltip} role="status" aria-live="polite">
-            <strong className="mono">{activePoint.display}</strong>
+            <strong>{activePoint.display}</strong>
             <span>
               {activePoint.label} · {formatUtc(activePoint.at)}
             </span>
@@ -297,6 +314,7 @@ interface BulletScaleProps {
   max: number | null;
   format: ValueFormat;
   emptyText?: string;
+  framed?: boolean;
 }
 
 export function BulletScale({
@@ -312,10 +330,11 @@ export function BulletScale({
   max,
   format,
   emptyText,
+  framed = true,
 }: BulletScaleProps) {
   if (value === null || min === null || max === null) {
     return (
-      <div className={styles.empty}>
+      <div className={`${styles.empty} ${framed ? "" : styles.unframed}`}>
         <p className={styles.emptyTitle}>{title}</p>
         <p>{emptyText ?? "No measured range is available, so no comparison scale is drawn."}</p>
       </div>
@@ -331,7 +350,7 @@ export function BulletScale({
     { label: "Highest peer", v: max },
   ];
   return (
-    <figure className={styles.bullet}>
+    <figure className={`${styles.bullet} ${framed ? "" : styles.unframed}`}>
       <div className={styles.chartHead}>
         <h3 className={styles.chartTitle}>{title}</h3>
         <span className={styles.unit}>{unit}</span>
@@ -363,13 +382,13 @@ export function BulletScale({
         {rows.map((row) => (
           <li key={row.label}>
             <span>{row.label}</span>
-            <span className="mono">{row.v === null ? "—" : formatValue(format, row.v)}</span>
+            <span className={styles.num}>{row.v === null ? "—" : formatValue(format, row.v)}</span>
           </li>
         ))}
         {p90 !== null ? (
           <li>
             <span>90th percentile peer</span>
-            <span className="mono">{formatValue(format, p90)}</span>
+            <span className={styles.num}>{formatValue(format, p90)}</span>
           </li>
         ) : null}
       </ul>
@@ -401,11 +420,11 @@ export function SplitBar({ label, leftLabel, rightLabel, leftValue, rightValue, 
     <div>
       <div className={styles.splitHead}>
         <span>
-          {leftLabel} <strong className="mono">{leftValue === null ? "—" : leftValue.toLocaleString("en-US")}</strong>
+          {leftLabel} <strong className={styles.num}>{leftValue === null ? "—" : leftValue.toLocaleString("en-US")}</strong>
         </span>
         <span className={styles.splitTitle}>{label}</span>
         <span>
-          {rightLabel} <strong className="mono">{rightValue === null ? "—" : rightValue.toLocaleString("en-US")}</strong>
+          {rightLabel} <strong className={styles.num}>{rightValue === null ? "—" : rightValue.toLocaleString("en-US")}</strong>
         </span>
       </div>
       <div
@@ -422,6 +441,172 @@ export function SplitBar({ label, leftLabel, rightLabel, leftValue, rightValue, 
         <span>{leftPct}%</span>
         <span>{Math.round((100 - leftPct) * 10) / 10}%</span>
       </div>
+    </div>
+  );
+}
+
+interface DropBarProps {
+  title: string;
+  unit: string;
+  peakDisplay: string;
+  troughDisplay: string;
+  fallDisplay: string;
+  /** Signed drawdown ratio, for example -0.8 for an 80% fall. */
+  ratio: number;
+  framed?: boolean;
+}
+
+export function DropBar({ title, unit, peakDisplay, troughDisplay, fallDisplay, ratio, framed = true }: DropBarProps) {
+  const fall = Math.min(1, Math.max(0, Math.abs(ratio)));
+  const remainPct = Math.max(0, (1 - fall) * 100);
+  return (
+    <div
+      className={`${styles.findingVisual} ${framed ? "" : styles.unframed}`}
+      tabIndex={0}
+      role="img"
+      aria-label={`${title}: from peak ${peakDisplay} to trough ${troughDisplay}, a fall of ${fallDisplay}.`}
+      title={`Peak ${peakDisplay} → trough ${troughDisplay} (${fallDisplay})`}
+    >
+      <div className={styles.chartHead}>
+        <h3 className={styles.chartTitle}>{title}</h3>
+        <span className={styles.unit}>{unit}</span>
+      </div>
+      <div className={styles.dropTrack} aria-hidden="true">
+        <span className={styles.dropFill} style={{ height: `${remainPct}%` }} />
+      </div>
+      <div className={styles.dropLabels}>
+        <span>
+          <span className={styles.dropTag}>Peak</span>
+          <span className={styles.num}>{peakDisplay}</span>
+        </span>
+        <span>
+          <span className={styles.dropTag}>Trough</span>
+          <span className={styles.num}>{troughDisplay}</span>
+        </span>
+      </div>
+      <p className={styles.visualNote}>
+        Price fell <strong className={styles.num}>{fallDisplay}</strong> from the highest close to the lowest close.
+      </p>
+    </div>
+  );
+}
+
+interface TimeMarkerProps {
+  title: string;
+  unit: string;
+  valueSeconds: number;
+  valueDisplay: string;
+  windowSeconds: number;
+  peakAt: string | null;
+  framed?: boolean;
+}
+
+export function TimeMarker({ title, unit, valueSeconds, valueDisplay, windowSeconds, peakAt, framed = true }: TimeMarkerProps) {
+  const position = Math.min(1, Math.max(0, valueSeconds / windowSeconds)) * 100;
+  return (
+    <div
+      className={`${styles.findingVisual} ${framed ? "" : styles.unframed}`}
+      tabIndex={0}
+      role="img"
+      aria-label={`${title}: ${valueDisplay} after launch${peakAt ? ` at ${formatUtc(peakAt)}` : ""}.`}
+      title={`Highest close ${valueDisplay} after launch${peakAt ? ` at ${formatUtc(peakAt)}` : ""}`}
+    >
+      <div className={styles.chartHead}>
+        <h3 className={styles.chartTitle}>{title}</h3>
+        <span className={styles.unit}>{unit}</span>
+      </div>
+      <div className={styles.timeTrack} aria-hidden="true">
+        <span className={styles.timeMarker} style={{ left: `${position}%` }} />
+      </div>
+      <div className={styles.timeAxis} aria-hidden="true">
+        <span>Launch</span>
+        <span>Day 1</span>
+        <span>Day 7</span>
+      </div>
+      <p className={styles.visualNote}>
+        Highest close <strong className={styles.num}>{valueDisplay}</strong> after launch
+        {peakAt ? ` at ${formatUtc(peakAt)}` : ""}. The scale spans the first seven days.
+      </p>
+    </div>
+  );
+}
+
+interface DeltaBarProps {
+  title: string;
+  unit: string;
+  value: number;
+  display: string;
+  at: string | null;
+  framed?: boolean;
+}
+
+export function DeltaBar({ title, unit, value, display, at, framed = true }: DeltaBarProps) {
+  const width = Math.min(50, Math.max(3, Math.abs(value) * 50));
+  const positive = value >= 0;
+  return (
+    <div
+      className={`${styles.findingVisual} ${framed ? "" : styles.unframed}`}
+      tabIndex={0}
+      role="img"
+      aria-label={`${title}: ${display}${at ? ` at ${formatUtc(at)}` : ""}.`}
+      title={`${title}: ${display}${at ? ` at ${formatUtc(at)}` : ""}`}
+    >
+      <div className={styles.chartHead}>
+        <h3 className={styles.chartTitle}>{title}</h3>
+        <span className={styles.unit}>{unit}</span>
+      </div>
+      <div className={styles.deltaTrack} aria-hidden="true">
+        <span className={styles.deltaZero} />
+        <span
+          className={positive ? styles.deltaPos : styles.deltaNeg}
+          style={positive ? { left: "50%", width: `${width}%` } : { right: "50%", width: `${width}%` }}
+        />
+      </div>
+      <div className={styles.dropLabels} aria-hidden="true">
+        <span>Below launch open</span>
+        <span>Above launch open</span>
+      </div>
+      <p className={styles.visualNote}>
+        <strong className={styles.num}>{display}</strong> from the launch-hour open{at ? ` at ${formatUtc(at)}` : ""}.
+      </p>
+    </div>
+  );
+}
+
+interface ShareBarProps {
+  title: string;
+  unit: string;
+  share: number;
+  shareDisplay: string;
+  leftLabel: string;
+  rightLabel: string;
+  framed?: boolean;
+}
+
+export function ShareBar({ title, unit, share, shareDisplay, leftLabel, rightLabel, framed = true }: ShareBarProps) {
+  const pct = Math.min(100, Math.max(0, share * 100));
+  return (
+    <div
+      className={`${styles.findingVisual} ${framed ? "" : styles.unframed}`}
+      tabIndex={0}
+      role="img"
+      aria-label={`${title}: ${shareDisplay}`}
+      title={`${title}: ${shareDisplay}`}
+    >
+      <div className={styles.chartHead}>
+        <h3 className={styles.chartTitle}>{title}</h3>
+        <span className={styles.unit}>{unit}</span>
+      </div>
+      <div className={styles.shareTrack} aria-hidden="true">
+        <span className={styles.shareFill} style={{ width: `${pct}%` }} />
+      </div>
+      <div className={styles.dropLabels} aria-hidden="true">
+        <span>{leftLabel}</span>
+        <span>{rightLabel}</span>
+      </div>
+      <p className={styles.visualNote}>
+        Measured share: <strong className={styles.num}>{shareDisplay}</strong>.
+      </p>
     </div>
   );
 }
