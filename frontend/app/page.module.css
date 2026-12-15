@@ -244,6 +244,8 @@
 .previewFoot a { color: var(--accent); text-decoration: none; }
 .previewFoot a:hover { text-decoration: underline; }
 
+.previewAttribution { margin-top: 4px; }
+
 @media (prefers-reduced-motion: reduce) {
   .primaryCta, .secondaryCta { transition: none; }
   .primaryCta:hover, .secondaryCta:hover { transform: none; }

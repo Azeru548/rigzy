@@ -73,6 +73,14 @@
 
 .metaSep { color: var(--line-strong); }
 
+.identityCredit { margin-top: 6px; }
+
+.reportAttribution {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
 .statusRow {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,143 @@
 # Rigzy
 
+**Live app:** https://rigzy.vercel.app
+**Sample report:** https://rigzy.vercel.app/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 (BONK)
+
+![Homepage with the live BONK preview](docs/screenshots/home-bonk-preview.png)
+
+Rigzy measures how a Solana token performed after its launch. It finds the token's
+earliest launch pool, reads price and volume candles from the launch hour, then
+compares the result with other launches at the same age. If a value cannot be
+measured, the page shows the reason. It never shows zero in place of a missing value.
+
+Rigzy is read-only. It does not ask for a wallet. It does not trade. It does not sign
+anything.
+
+## Run it locally in five minutes
+
+You need Python 3.11 or newer, Node.js 18 or newer, and a CoinGecko API key.
+
+```bash
+# 1. Backend dependencies and database
+python -m venv .venv
+./.venv/Scripts/python -m pip install -r requirements.txt   # Windows
+# .venv/bin/python -m pip install -r requirements.txt        # macOS/Linux
+cp .env.example .env                                         # then set COINGECKO_API_KEY in .env
+./.venv/Scripts/python -m backend.db.migrate                 # creates var/rigzy.db
+
+# 2. Collect data and start the API (terminal 1)
+set -a; . ./.env; set +a                                     # macOS/Linux only
+./.venv/Scripts/python -m backend.jobs.schedule --db var/rigzy.db
+# or, on a second machine, run the API only:
+./.venv/Scripts/python -m backend.app --db var/rigzy.db --port 8000
+
+# 3. Frontend (terminal 2)
+cd frontend
+npm install
+cp .env.example .env.local                                   # API_BASE_URL=http://127.0.0.1:8000
+npm run dev
+```
+
+Open http://127.0.0.1:3000. Search any Solana mint, or open the BONK sample report
+above. If the mint is new, Rigzy finds its pools on demand and measures it. That first
+lookup takes a little longer.
+
+Without a CoinGecko key the API starts but collection stops with a clear error. The
+frontend still opens. A token with no stored data shows "not observed", not sample data.
+
+Checks that need no key:
+
+```bash
+./.venv/Scripts/python -m pytest backend/tests -q
+cd frontend && npm run typecheck && npm run build
+```
+
+## How CoinGecko API is used
+
+Rigzy uses the CoinGecko **onchain** API (`https://pro-api.coingecko.com/api/v3/onchain`,
+Analyst plan). The key stays on the server. The browser never calls CoinGecko.
+
+The code allows only these paths. `backend/sources/endpoints.py` is the only file with
+source path literals, and a test fails if another path appears in `backend/`.
+
+| CoinGecko input | What Rigzy does with it |
+|---|---|
+| `networks/solana/new_pools`, `pools/megafilter`, `networks/solana/trending_pools` | **Discovery.** The `discover` job pages these feeds, validates each pool record, drops major-pair pools, and stores candidate launch pools. |
+| `networks/solana/tokens/{mint}/pools` | **Launch-pool lookup.** The `resolve` job lists every pool for a mint and picks the launch pool: the earliest created pool. A tie goes to the higher 24-hour volume, then to the smaller pool address. |
+| `networks/solana/tokens/{mint}/ohlcv/hour` and `networks/solana/pools/{address}/ohlcv/{hour,day}` | **OHLCV candles.** The `observe` job stores hourly token candles, hourly launch-pool candles, and daily launch-pool candles. |
+
+### What comes from the API, and what Rigzy calculates
+
+**From CoinGecko:** pool addresses, pool creation times, DEX names, base and quote
+tokens, reserve snapshots, and OHLCV candles (open, high, low, close, volume).
+
+**Calculated by Rigzy:** everything else. The launch-pool choice, the launch time, and
+all metrics come from Rigzy code (`backend/jobs/canonical.py`, `backend/engine/metrics.py`):
+
+- Price change at 1 hour, 6 hours, 24 hours, and 7 days from the launch-hour open.
+  The entry candle must be the exact launch-hour candle. A later first candle is a
+  gap, not a substitute entry price.
+- Volume decay (day 7 volume divided by day 1 volume), quiet hours in the first
+  24 hours, first-day range, hourly volatility, biggest fall from a peak, and time
+  to the highest close.
+- Token-vs-pool price agreement. If the two series disagree by more than 1%, price
+  metrics use the launch-pool series and the page says so.
+
+**Age-matched benchmarks.** Rigzy groups launches by launch day, DEX, and quote asset.
+It ranks a token only against peers with a measured value, and only when at least
+20 such peers exist. If the group is too small, the comparison widens in a fixed
+order and the page prints the level used. Below 20 peers it shows the counts and no
+rank. These comparisons are frozen hourly snapshots, so a later token never changes
+an older result.
+
+Every metric carries a status: measured, gap, not yet elapsed, insufficient window,
+or unavailable. A missing candle stays a gap. Rigzy never fills it with a neighbour,
+a zero, or an estimate.
+
+Data credit shown in the app: **Powered by Coingecko API**
+(https://www.coingecko.com/en/api). The same credit sits beside the homepage preview
+and on every token report.
+
+## How Solana is used
+
+A **mint** is the token's identity on Solana. Rigzy uses the mint to find the token
+and to read its pools. It never uses a symbol as identity: two tokens can share a
+symbol, but a mint is unique.
+
+The underlying data is from **Solana DEX pools**. A token can trade on many pools that
+open at different times. Rigzy keeps them separate. Core metrics use only the earliest
+launch pool, measured from its creation hour. Cross-pool activity is a separate view
+and is never mixed into a single-pool metric.
+
+**Read-only, no wallet required.** Rigzy reads public pool and candle data. It holds no
+keys for user funds, signs no transactions, and places no trades. Paste a mint address
+and the report loads, or Rigzy collects it on demand.
+
+## Screenshots
+
+![Homepage with the live BONK preview](docs/screenshots/home-bonk-preview.png)
+
+![BONK token report, launch overview](docs/screenshots/token-report-bonk.png)
+
+![BONK report, historical benchmark with unavailable horizons](docs/screenshots/token-report-benchmark.png)
+
+![Unmeasured metrics keep their reason, never a zero](docs/screenshots/token-report-unavailable.png)
+
+## What was built from 1 December 2026
+
+Rigzy predates this event. Git history starts on 2026-12-08. The feature built from
+1 December 2026 onward, as a separate layer on the earlier research, is the working
+product: discovery and launch-pool selection, candle observation and the metric
+engine, age-matched cohort benchmarks with frozen snapshots, the read-only API and
+Next.js frontend, on-demand discovery for any mint, and the production scheduler.
+
+Key commits: `ba31bae` discovery job (2026-12-08), `259b757` launch-pool selection
+(2026-12-08), `2138954` observation and metrics (2026-12-09), `6a301df` cohort
+benchmarks (2026-12-10), `7e096a8` API and frontend (2026-12-10), `d21f753` on-demand
+discovery (2026-12-14), `0ee4d76` launch-hour entry rule and stale-metric recovery
+(2026-12-15). Nothing about eligibility is claimed here. The listing terms decide that.
+
+
 Solana token-launch intelligence. This repository contains the Phase 0/1/2 research
 deliverables, the **M0 database foundation**, the **M1 CoinGecko client**, the **M2 discovery
 job**, the **M3 resolution job**, the **M5 observation job with its metric engine**, the **M6

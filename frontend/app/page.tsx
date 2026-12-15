@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MetricTile } from "@/components/MetricTile";
 import { SearchForm } from "@/components/SearchForm";
 import { CohortDiagram, ClockDiagram, PoolDiagram, VolumeDiagram } from "@/components/VisualAssets";
+import { DataAttribution } from "@/components/DataAttribution";
 import { getToken, getTokenMetrics, type TokenDetail, type TokenMetrics } from "@/lib/api";
 import { formatAge, formatCount, formatDateUtc } from "@/lib/format";
 import { volumeInterpretation } from "@/lib/interpret";
@@ -162,6 +163,7 @@ export default async function HomePage() {
                 </div>
                 <div className={styles.previewFoot}>
                   <Link href={`/token/${BONK_MINT}`}>Open the full BONK report</Link>
+                  <DataAttribution className={styles.previewAttribution} />
                 </div>
               </>
             ) : (
@@ -173,6 +175,7 @@ export default async function HomePage() {
                 </p>
                 <div className={styles.previewFoot}>
                   <Link href={`/token/${BONK_MINT}`}>Try the BONK report</Link>
+                  <DataAttribution className={styles.previewAttribution} />
                 </div>
               </div>
             )}

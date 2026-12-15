@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CohortPanel } from "@/components/CohortPanel";
+import { DataAttribution } from "@/components/DataAttribution";
 import { FlowWindowPicker } from "@/components/ChartPanels";
 import {
   BarChart,
@@ -454,6 +455,7 @@ function Identity({ detail }: { detail: TokenDetail }) {
             <span className={styles.metaSep} aria-hidden="true">/</span>
             <span>{pool ? `${pool.dex} · ${pool.quote_class}${pool.quote_symbol ? ` (${pool.quote_symbol})` : ""}` : "DEX unresolved"}</span>
           </p>
+          <DataAttribution className={styles.identityCredit} />
         </div>
         <div className={styles.statusRow} aria-label="Token status">
           <Tooltip align="start" label="Observing: Rigzy keeps this token in scheduled collection and adds new observations as they arrive.">
@@ -1785,6 +1787,8 @@ export default async function TokenPage({ params }: PageProps) {
       <CohortSection outcomes={outcomes} benchmarks={benchmarks} findingKeys={findingKeys} />
 
       <TechnicalDetails detail={detail} metrics={metrics} outcomes={outcomes} benchmarks={benchmarks} />
+
+      <DataAttribution className={styles.reportAttribution} />
     </main>
   );
 }
