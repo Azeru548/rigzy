@@ -26,7 +26,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from typing import Mapping
 
-from backend.config import DEFAULT_DAY_CAP, DEFAULT_HOUR_CAP
+from backend.config import DEFAULT_DAY_CAP, DEFAULT_HOUR_CAP, DEFAULT_SCHEDULER_DAY_CAP, DEFAULT_SCHEDULER_HOUR_CAP
 from backend.jobs.discover import DEFAULT_PAGES
 from backend.jobs.observe import (
     DEFAULT_REFRESH_SECONDS,
@@ -74,9 +74,14 @@ class CycleEstimate:
     observe_limit: int = 0
     total_calls: int = 0
     hour_used: int = 0
-    hour_cap: int = DEFAULT_HOUR_CAP
+    hour_cap: int = DEFAULT_SCHEDULER_HOUR_CAP
     day_used: int = 0
-    day_cap: int = DEFAULT_DAY_CAP
+    day_cap: int = DEFAULT_SCHEDULER_DAY_CAP
+    # Global hard limits, kept for reporting and for the on-demand reservation. The estimate
+    # plans against the scheduler soft caps above; ``hard_hour_cap`` / ``hard_day_cap`` are the
+    # ceilings no caller may cross (1,200/hour, 12,000/day by default).
+    hard_hour_cap: int = DEFAULT_HOUR_CAP
+    hard_day_cap: int = DEFAULT_DAY_CAP
 
     @property
     def calls(self) -> dict[str, int]:
@@ -117,6 +122,8 @@ class CycleEstimate:
                 "hour_cap": self.hour_cap,
                 "day_used": self.day_used,
                 "day_cap": self.day_cap,
+                "hard_hour_cap": self.hard_hour_cap,
+                "hard_day_cap": self.hard_day_cap,
                 "hour_left_after": self.hour_left_after,
             },
             "fits_budget": self.fits_budget,
@@ -218,8 +225,10 @@ def estimate_cycle(
     *,
     now: int,
     due: Mapping[str, bool] | None = None,
-    hour_cap: int = DEFAULT_HOUR_CAP,
-    day_cap: int = DEFAULT_DAY_CAP,
+    hour_cap: int = DEFAULT_SCHEDULER_HOUR_CAP,
+    day_cap: int = DEFAULT_SCHEDULER_DAY_CAP,
+    hard_hour_cap: int = DEFAULT_HOUR_CAP,
+    hard_day_cap: int = DEFAULT_DAY_CAP,
     resolve_max_pages: int = DEFAULT_MAX_PAGES,
     refresh_seconds: int = DEFAULT_REFRESH_SECONDS,
 ) -> CycleEstimate:
@@ -262,6 +271,8 @@ def estimate_cycle(
     room = min(
         max(0, hour_cap - hour_used - other_calls),
         max(0, day_cap - day_used - other_calls),
+        max(0, hard_hour_cap - hour_used - other_calls),
+        max(0, hard_day_cap - day_used - other_calls),
     )
     observe_limit = min(planned_tokens, room // SERIES_PER_TOKEN) if planned_tokens else 0
     observe_calls = observe_limit * SERIES_PER_TOKEN
@@ -300,6 +311,8 @@ def estimate_cycle(
         hour_cap=hour_cap,
         day_used=day_used,
         day_cap=day_cap,
+        hard_hour_cap=hard_hour_cap,
+        hard_day_cap=hard_day_cap,
     )
 
 

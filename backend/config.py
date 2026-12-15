@@ -62,8 +62,17 @@ DEFAULT_CONNECT_TIMEOUT = 5.0
 DEFAULT_READ_TIMEOUT = 20.0
 
 #: Application-level caps: <= 2.4% of 500k/month at an assumed 1 credit per call.
+#: These are the *global hard limits*. No caller may exceed them, whatever its class.
 DEFAULT_HOUR_CAP = 1200
 DEFAULT_DAY_CAP = 12000
+
+#: Scheduler soft limits. Scheduled ingestion may use the global budget only up to these
+#: ceilings; the gap (60/hour and 600/day) stays reserved for on-demand user lookups, so a
+#: full scheduler can never starve a user search. On-demand callers use the hard limits.
+#: Tunable via ``BUDGET_SCHEDULER_HOUR_CAP`` / ``BUDGET_SCHEDULER_DAY_CAP``; a value above
+#: the hard limit is clamped down to it — the reservation can shrink but never invert.
+DEFAULT_SCHEDULER_HOUR_CAP = 1140
+DEFAULT_SCHEDULER_DAY_CAP = 11400
 
 USER_AGENT = "rigzy/0.1 (+https://rigzy.xyz)"
 

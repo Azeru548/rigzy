@@ -49,7 +49,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
-from backend.config import DEFAULT_DAY_CAP, DEFAULT_HOUR_CAP, db_path
+from backend.config import DEFAULT_SCHEDULER_DAY_CAP, DEFAULT_SCHEDULER_HOUR_CAP, db_path
 from backend.db.migrate import init_db
 from backend.engine.metrics import (
     COMPUTED,
@@ -238,7 +238,7 @@ class ObserveResult:
             "dry_run": self.dry_run,
             "started_at": _iso(self.started_at),
             "finished_at": _iso(self.finished_at),
-            "budget": {"hour_cap": DEFAULT_HOUR_CAP, "day_cap": DEFAULT_DAY_CAP},
+            "budget": {"hour_cap": DEFAULT_SCHEDULER_HOUR_CAP, "day_cap": DEFAULT_SCHEDULER_DAY_CAP},
             "counters": self.counters,
             "error": self.error,
             "tokens": [t.as_report_row() for t in self.tokens[:25]],
@@ -1000,7 +1000,7 @@ def main(argv: list[str] | None = None) -> int:
     client = None
     try:
         conn = init_db(path)
-        client = CoinGeckoClient(ClientConfig.from_env(), conn, run_id=run_id)
+        client = CoinGeckoClient(ClientConfig.from_env(scheduled=True), conn, run_id=run_id)
         result = run_observation(
             conn, CoinGeckoOnchain(client), options, now=started, run_id=run_id
         )

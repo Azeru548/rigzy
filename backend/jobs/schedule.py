@@ -257,7 +257,7 @@ def _with_client(
     """Build the client, run ``body``, and translate its result without hiding a failure."""
     client = None
     try:
-        client = CoinGeckoClient(ClientConfig.from_env(), conn)
+        client = CoinGeckoClient(ClientConfig.from_env(scheduled=True), conn)
     except (MissingApiKey, SourceError) as exc:
         return "failed", None, f"client: {type(exc).__name__}"
     try:

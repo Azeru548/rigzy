@@ -44,6 +44,8 @@ from backend.config import (
     DEFAULT_DAY_CAP,
     DEFAULT_HOUR_CAP,
     DEFAULT_RATE_PER_SECOND,
+    DEFAULT_SCHEDULER_DAY_CAP,
+    DEFAULT_SCHEDULER_HOUR_CAP,
     DEFAULT_WORKERS,
     DEFAULT_CONNECT_TIMEOUT,
     DEFAULT_READ_TIMEOUT,
@@ -101,6 +103,14 @@ class ClientConfig:
     read_timeout: float = DEFAULT_READ_TIMEOUT
     hour_cap: int = DEFAULT_HOUR_CAP
     day_cap: int = DEFAULT_DAY_CAP
+    #: Soft ceilings for *scheduled* (scheduler) traffic only. ``None`` means "no soft limit" —
+    #: the caller uses the full hard caps (on-demand lookups). A value at or above the hard cap
+    #: is clamped to the hard cap in ``__post_init__``: the reservation can shrink, never invert.
+    scheduler_hour_cap: int | None = None
+    scheduler_day_cap: int | None = None
+    #: Which budget class this client spends from. Set once at construction; the scheduler sets
+    #: ``"scheduler"``, on-demand leaves the default ``"ondemand"``.
+    budget_class: str = "ondemand"
     max_attempts: int = 3
     jitter_ratio: float = 0.25
     user_agent: str = USER_AGENT
@@ -115,10 +125,23 @@ class ClientConfig:
             raise SourceError("rate_per_second must be > 0")
         if self.max_attempts < 1:
             raise SourceError("max_attempts must be >= 1")
+        if self.scheduler_hour_cap is not None:
+            object.__setattr__(self, "scheduler_hour_cap", min(max(0, self.scheduler_hour_cap), self.hour_cap))
+        if self.scheduler_day_cap is not None:
+            object.__setattr__(self, "scheduler_day_cap", min(max(0, self.scheduler_day_cap), self.day_cap))
+        if self.budget_class not in ("scheduler", "ondemand"):
+            raise SourceError(f"budget_class must be 'scheduler' or 'ondemand', not {self.budget_class!r}")
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None) -> "ClientConfig":
-        """Build a config from ``COINGECKO_API_KEY``, ``CG_BASE_URL`` and the budget caps."""
+    def from_env(cls, env: Mapping[str, str] | None = None, *, scheduled: bool = False) -> "ClientConfig":
+        """Build a config from ``COINGECKO_API_KEY``, ``CG_BASE_URL`` and the budget caps.
+
+        ``scheduled=True`` builds a scheduler client: it spends from the soft caps
+        (``BUDGET_SCHEDULER_HOUR_CAP`` / ``BUDGET_SCHEDULER_DAY_CAP``, defaults 1,140 and
+        11,400) and is refused once the *global* ledger count reaches them, leaving the
+        remainder of the hard budget (1,200/hour, 12,000/day) for on-demand lookups.
+        ``scheduled=False`` (default) is the on-demand class and may use the full hard caps.
+        """
         env = os.environ if env is None else env
         key = (env.get("COINGECKO_API_KEY") or "").strip()
         if not key:
@@ -149,6 +172,13 @@ class ClientConfig:
             rate_per_second=as_float("CG_RATE_LIMIT", DEFAULT_RATE_PER_SECOND),
             hour_cap=as_int("BUDGET_HOUR_CAP", DEFAULT_HOUR_CAP),
             day_cap=as_int("BUDGET_DAY_CAP", DEFAULT_DAY_CAP),
+            scheduler_hour_cap=(
+                as_int("BUDGET_SCHEDULER_HOUR_CAP", DEFAULT_SCHEDULER_HOUR_CAP) if scheduled else None
+            ),
+            scheduler_day_cap=(
+                as_int("BUDGET_SCHEDULER_DAY_CAP", DEFAULT_SCHEDULER_DAY_CAP) if scheduled else None
+            ),
+            budget_class="scheduler" if scheduled else "ondemand",
         )
 
 
@@ -591,14 +621,28 @@ class CoinGeckoClient:
             ).fetchone()
         return int(row[0])
 
+    def _effective_cap(self, window: str) -> int:
+        """The cap this client's class must respect for ``window`` ('hour' or 'day').
+
+        Scheduler clients stop at their soft cap; on-demand clients use the hard cap. The soft
+        cap is already clamped to the hard cap, so the effective cap never exceeds the hard cap.
+        """
+        if self.config.budget_class == "scheduler":
+            soft = self.config.scheduler_hour_cap if window == "hour" else self.config.scheduler_day_cap
+            if soft is not None:
+                return soft
+        return self.config.hour_cap if window == "hour" else self.config.day_cap
+
     def _assert_budget(self) -> None:
         now = int(self._clock())
         hour = self._calls_since(now - 3600)
-        if hour >= self.config.hour_cap:
-            raise BudgetExhausted("hour", hour, self.config.hour_cap)
+        hour_cap = self._effective_cap("hour")
+        if hour >= hour_cap:
+            raise BudgetExhausted("hour", hour, hour_cap)
         day = self._calls_since(now - 86400)
-        if day >= self.config.day_cap:
-            raise BudgetExhausted("day", day, self.config.day_cap)
+        day_cap = self._effective_cap("day")
+        if day >= day_cap:
+            raise BudgetExhausted("day", day, day_cap)
 
     def _record(
         self,
