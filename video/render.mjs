@@ -7,13 +7,15 @@
 import { chromium } from "playwright";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const FILM_URL = process.env.FILM_URL || "http://127.0.0.1:4173/index.html";
 const FPS = Number(process.env.FPS || 30);
 const DURATION = Number(process.env.DURATION || 166);
 const FROM = Number(process.env.FROM || 0);
 const TO = Number(process.env.TO || DURATION);
-const OUT = path.resolve("video/frames");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(HERE, "frames");
 
 await fs.mkdir(OUT, { recursive: true });
 

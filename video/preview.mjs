@@ -2,9 +2,11 @@
 import { chromium } from "playwright";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const FILM_URL = process.env.FILM_URL || "http://127.0.0.1:4173/index.html";
-const OUT = path.resolve("video/preview");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(HERE, "preview");
 const TIMES = [
   2.5, 6, 10, 14, 18, 23, 28.5, 32, 36, 40, 44, 52, 56, 60.5, 66.5, 73, 79, 85.8, 91, 96, 102, 110, 112, 120, 127, 134, 138, 142, 152, 160, 163,
 ];

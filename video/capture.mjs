@@ -7,9 +7,11 @@
 import { chromium } from "playwright";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const BASE = (process.env.RIGZY_URL || "https://rigzy.vercel.app").replace(/\/$/, "");
-const OUT = path.resolve("video/assets");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(HERE, "assets");
 await fs.mkdir(OUT, { recursive: true });
 
 const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
