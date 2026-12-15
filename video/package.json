@@ -1,0 +1,14 @@
+{
+  "name": "rigzy-demo-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "gsap": "3.12.5",
+    "playwright": "1.49.1",
+    "three": "0.170.0"
+  }
+}

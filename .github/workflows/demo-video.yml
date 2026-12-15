@@ -1,0 +1,108 @@
+name: Rigzy demo video
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "Start second (debug)"
+        required: false
+        default: "0"
+      to:
+        description: "End second (debug)"
+        required: false
+        default: "166"
+  push:
+    branches: [demo-video]
+    paths:
+      - "video/**"
+      - ".github/workflows/demo-video.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Syntax check
+        run: |
+          node --check video/film.js
+          node --check video/capture.mjs
+          node --check video/render.mjs
+
+      - name: Install dependencies
+        working-directory: video
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        working-directory: video
+        run: npx playwright install --with-deps chromium
+
+      - name: Stage local fonts for the film
+        run: |
+          mkdir -p video/assets/fonts
+          cp frontend/public/fonts/archivo-latin.woff2 video/assets/fonts/
+          cp frontend/public/fonts/archivo-latin-ext.woff2 video/assets/fonts/ || true
+
+      - name: Capture the live app
+        working-directory: video
+        env:
+          RIGZY_URL: https://rigzy.vercel.app
+        run: node capture.mjs
+
+      - name: Serve the film page
+        run: |
+          (cd video && python3 -m http.server 4173 > /tmp/film-http.log 2>&1 &)
+          sleep 2
+          curl -fsS http://127.0.0.1:4173/index.html > /dev/null
+
+      - name: Render frames
+        working-directory: video
+        env:
+          FILM_URL: http://127.0.0.1:4173/index.html
+          FPS: "30"
+          DURATION: "166"
+          FROM: ${{ github.event.inputs.from || '0' }}
+          TO: ${{ github.event.inputs.to || '166' }}
+        run: node render.mjs
+
+      - name: Encode H.264 MP4 (silent; add your own audio)
+        run: |
+          mkdir -p video/out
+          ffmpeg -y -start_number 0 -framerate 30 -i video/frames/%05d.jpg \
+            -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p \
+            -movflags +faststart video/out/rigzy-demo-1080p.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate \
+            -of default=noprint_wrappers=1 video/out/rigzy-demo-1080p.mp4
+
+      - name: Build a contact sheet for review
+        run: |
+          ffmpeg -y -i video/out/rigzy-demo-1080p.mp4 \
+            -vf "fps=1/5,scale=480:-1,tile=6x6" -frames:v 1 video/out/contact-sheet.jpg
+
+      - name: Upload the video and contact sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: rigzy-demo-video
+          path: |
+            video/out/rigzy-demo-1080p.mp4
+            video/out/contact-sheet.jpg
+          if-no-files-found: error
+
+      - name: Commit the rendered video to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          size=$(stat -c%s video/out/rigzy-demo-1080p.mp4)
+          echo "mp4 size: $size bytes"
+          git add video/out/contact-sheet.jpg
+          if [ "$size" -lt 90000000 ]; then git add video/out/rigzy-demo-1080p.mp4; else echo "mp4 over 90 MB; leaving it as a workflow artifact"; fi
+          git commit -m "Render Rigzy demo video [skip ci]" || echo "nothing to commit"
+          git push origin HEAD:demo-video
