@@ -123,16 +123,14 @@ def test_price_6h_and_24h_pick_their_own_target_buckets():
     assert day.bucket_ts == LAUNCH_BUCKET + 24 * HOUR
 
 
-def test_price_entry_falls_back_to_the_first_candle_after_the_launch_bucket():
-    """The launch bucket can be missing; the entry is then the next one, not nothing."""
+def test_price_entry_without_the_launch_hour_candle_is_a_gap():
+    """The launch bucket can be missing; a later candle is never used as the entry."""
     series = hours(start=LAUNCH_BUCKET + HOUR, count=3, open_price=2.0, growth=1.0)
     result = price_change(series, launch_ts=LAUNCH, horizon=HOUR, now=LAUNCH + 3 * HOUR)
 
-    assert result.status == COMPUTED
-    assert result.component("entry") == pytest.approx(2.0)
-    # entry open 2.0 -> close 4.0 of the bucket that covers launch + 1h
-    assert result.bucket_ts == LAUNCH_BUCKET + HOUR
-    assert result.value == pytest.approx(1.0)
+    assert result.status == GAP
+    assert result.value is None
+    assert result.bucket_ts is None
 
 
 def test_price_is_not_yet_elapsed_until_the_target_bucket_has_closed():

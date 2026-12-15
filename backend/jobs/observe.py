@@ -100,6 +100,10 @@ DEFAULT_BACKFILL_DAYS = 30
 #: Do not re-observe a token more often than this (spec §5.2: one pass per hour per token).
 DEFAULT_REFRESH_SECONDS = 55 * 60
 
+#: Backward paging of one series: at most this many extra requests per series (the probe
+#: included). The launch window is days, not years, so this is a small, fixed budget.
+DEFAULT_MAX_BACKWARD_PAGES = 4
+
 #: Confidence drops one level when the token and pool series disagree (spec §7.6).
 _CONFIDENCE_NEXT = {"HIGH": "MEDIUM", "MEDIUM": "LOW", "LOW": "LOW"}
 
@@ -110,18 +114,32 @@ EXIT_PARTIAL = 3
 _OUTCOME_EXIT = {"ok": EXIT_OK, "partial": EXIT_PARTIAL, "failed": EXIT_FAILED}
 
 WORK_SQL = """
-SELECT t.mint, t.launch_ts, t.canonical_pool, t.state, t.identity_confidence, t.last_observed_at
+SELECT t.mint, t.launch_ts, t.canonical_pool, t.state, t.identity_confidence, t.last_observed_at,
+       t.updated_at,
+       CASE WHEN EXISTS (
+              SELECT 1 FROM candle c
+              WHERE c.series_scope = 'pool' AND c.subject = t.canonical_pool
+           ) THEN 1 ELSE 0 END AS has_pool_candles
 FROM token t
 WHERE t.state IN ('RESOLVED', 'OBSERVING')
   AND t.canonical_pool IS NOT NULL
   AND (
-        t.launch_ts >= :recent
+        -- The canonical pool changed after the last observation (resolve bumped
+        -- token.updated_at), or the current canonical pool has never been observed.
+        -- Either way the token is due at any age, so RAY-like flips cannot strand it.
+        (t.last_observed_at IS NOT NULL AND t.updated_at > t.last_observed_at)
+        OR NOT EXISTS (
+             SELECT 1 FROM candle c
+             WHERE c.series_scope = 'pool' AND c.subject = t.canonical_pool
+           )
+        OR t.launch_ts >= :recent
         OR (
              t.launch_ts >= :backfill
              AND NOT EXISTS (SELECT 1 FROM metric m WHERE m.mint = t.mint)
            )
       )
-  AND (t.last_observed_at IS NULL OR t.last_observed_at <= :due)
+  AND (t.last_observed_at IS NULL OR t.last_observed_at <= :due
+       OR t.updated_at > t.last_observed_at)
 ORDER BY (t.launch_ts < :recent) ASC, t.launch_ts DESC, t.mint ASC
 """
 
@@ -149,6 +167,7 @@ class ObserveOptions:
     max_age_days: int = DEFAULT_MAX_AGE_DAYS
     backfill_days: int = DEFAULT_BACKFILL_DAYS
     refresh_seconds: int = DEFAULT_REFRESH_SECONDS
+    max_backward_pages: int = DEFAULT_MAX_BACKWARD_PAGES
 
     def __post_init__(self) -> None:
         if self.limit < 0:
@@ -159,6 +178,8 @@ class ObserveOptions:
             raise ValueError("backfill_days must be >= max_age_days")
         if self.refresh_seconds < 0:
             raise ValueError("refresh_seconds must be >= 0")
+        if self.max_backward_pages < 0:
+            raise ValueError("max_backward_pages must be >= 0")
         for mint in self.mints or ():
             validate_identifier(mint, "mint")
 
@@ -332,6 +353,56 @@ def _acquire(
         series.cache_hit = bool(response.cache_hit)
     else:  # pragma: no cover - the wrapper always carries its response
         series.retrieved_at = now
+    return series
+
+
+def _acquire_before(
+    scope: str,
+    subject: str,
+    timeframe: str,
+    call: Callable[..., Ohlcv],
+    *,
+    now: int,
+    before_timestamp: int,
+    start_ts: int,
+    max_pages: int,
+    **kwargs: object,
+) -> Series:
+    """One series, paged backwards from ``before_timestamp`` down to ``start_ts``.
+
+    The first request is the normal one. When the series starts **after** ``start_ts``, the
+    provider may hold earlier buckets behind a page boundary: one bounded backward probe asks
+    for the buckets before the first returned candle. Only when that probe returns earlier
+    candles does paging continue, step by step, until ``start_ts`` is reached, a page adds
+    nothing new, or ``max_pages`` extra requests have been spent.
+
+    Every page goes through the same client, so the same budget guard, ledger and cache apply.
+    A failed page stops paging and keeps what the earlier pages returned.
+    """
+    series = _acquire(scope, subject, timeframe, call, now=now,
+                      before_timestamp=before_timestamp, **kwargs)
+    if not series.ok or max_pages <= 0 or not series.candles:
+        return series
+    earliest = min(c.ts for c in series.candles)
+    if earliest <= start_ts:
+        return series
+    seen = {c.ts for c in series.candles}
+    retrieved_at = series.retrieved_at
+    for _ in range(max_pages):
+        page = _acquire(scope, subject, timeframe, call, now=now,
+                        before_timestamp=earliest, **kwargs)
+        if not page.ok or not page.candles:
+            break
+        fresh = [c for c in page.candles if c.ts not in seen and c.ts >= start_ts]
+        if not fresh:
+            break
+        series.candles = sorted(series.candles + fresh, key=lambda c: c.ts)
+        seen.update(c.ts for c in fresh)
+        retrieved_at = page.retrieved_at or retrieved_at
+        earliest = min(seen)
+        if earliest <= start_ts:
+            break
+    series.retrieved_at = retrieved_at or series.retrieved_at
     return series
 
 
@@ -623,17 +694,20 @@ def _observe_token(
     hour_start = launch_ts - (launch_ts % HOUR)
     day_start = launch_ts - (launch_ts % DAY)
 
-    token_hour = _acquire(
+    token_hour = _acquire_before(
         "token", mint, "hour", api.token_ohlcv, now=now, mint=mint,
-        before_timestamp=hour_end,
+        before_timestamp=hour_end, start_ts=hour_start,
+        max_pages=options.max_backward_pages,
     )
-    pool_hour = _acquire(
+    pool_hour = _acquire_before(
         "pool", pool, "hour", api.pool_ohlcv, now=now, address=pool,
-        token=mint, before_timestamp=hour_end,
+        token=mint, before_timestamp=hour_end, start_ts=hour_start,
+        max_pages=options.max_backward_pages,
     )
-    pool_day = _acquire(
+    pool_day = _acquire_before(
         "pool", pool, "day", api.pool_ohlcv, now=now, address=pool,
-        token=mint, before_timestamp=day_end,
+        token=mint, before_timestamp=day_end, start_ts=day_start,
+        max_pages=options.max_backward_pages,
     )
     series = (token_hour, pool_hour, pool_day)
     counters["series_requested"] += len(series)

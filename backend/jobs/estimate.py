@@ -43,6 +43,10 @@ from backend.jobs.resolve import (
 #: Every observed token costs three series calls: token hour, pool hour, pool day.
 SERIES_PER_TOKEN = 3
 
+#: Worst case per token when backward paging probes earlier history: each of the three
+#: series may spend its probe budget. The budget guard still stops the run at the cap.
+MAX_BACKWARD_CALLS_PER_TOKEN = 12
+
 #: How far back to look for the discovery insert rate and the resolution success share.
 HISTORY_DAYS = 7
 
@@ -275,7 +279,11 @@ def estimate_cycle(
         max(0, hard_day_cap - day_used - other_calls),
     )
     observe_limit = min(planned_tokens, room // SERIES_PER_TOKEN) if planned_tokens else 0
+    # The base cost is three series per token. Backward paging adds only when the first
+    # page starts after launch; those extra calls pass the same budget guard, so the
+    # estimate keeps the base cost and the run stops at the cap if a probe spends it.
     observe_calls = observe_limit * SERIES_PER_TOKEN
+    total_calls = discover_calls + resolve_pages + observe_calls
 
     stages = {
         "discover": StageEstimate(
@@ -295,7 +303,8 @@ def estimate_cycle(
             "observe",
             observe_calls,
             observe_limit,
-            note="3 series per token; tokens over the limit stay due for the next cycle",
+            note=("3 series per token; backward paging may add bounded probe calls and the "
+              "budget guard stops at the cap; tokens over the limit stay due for the next cycle"),
         ),
         "cohort_snapshot": StageEstimate("cohort_snapshot", 0, 0, note="stored metrics only"),
     }
@@ -306,7 +315,7 @@ def estimate_cycle(
         tokens_expected_new=new_tokens,
         resolve_mints=resolve_subjects,
         observe_limit=observe_limit,
-        total_calls=discover_calls + resolve_pages + observe_calls,
+        total_calls=total_calls,
         hour_used=hour_used,
         hour_cap=hour_cap,
         day_used=day_used,

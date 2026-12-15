@@ -197,8 +197,10 @@ def price_change(
 ) -> MetricResult:
     """Launch-relative price change over ``horizon`` seconds (spec §7.2).
 
-    ``entry`` is the **open of the first hourly candle at or after the launch-hour bucket** and
-    ``target`` is the **close of the candle covering** ``launch_ts + horizon``. The gate is
+    ``entry`` is the **open of the candle at the launch-hour bucket itself** and
+    ``target`` is the **close of the candle covering** ``launch_ts + horizon``. A later candle is
+    never used as the entry: if the launch-hour bucket is absent the result is ``GAP``, because a
+    price from hours later is not the price at launch. The gate is
     ``now < launch_ts + horizon + 1h``: until that bucket has closed, the horizon has not elapsed
     and no number exists — which is what makes the 7d maturity rule structural rather than a
     convention.
@@ -226,11 +228,14 @@ def price_change(
     if not candles:
         return MetricResult(UNAVAILABLE, note="the series is empty")
 
-    entry = next((c for c in candles if c.ts >= launch_bucket), None)
+    entry = _candle_at(candles, launch_bucket)
     if entry is None:
         return MetricResult(
-            UNAVAILABLE,
-            note=f"no candle at or after the launch bucket {_iso(launch_bucket)}",
+            GAP,
+            note=(
+                f"the launch-hour bucket {_iso(launch_bucket)} is absent from a series that has "
+                f"{len(candles)} candles; a later candle is never used as the entry price"
+            ),
         )
     if entry.open is None:
         return MetricResult(UNAVAILABLE, note="the entry candle has no open price")
@@ -512,10 +517,16 @@ def pool_price_source(*, exceeded: bool, compared: int, token_buckets: int) -> b
 # status, so "not enough history yet" is never reported as "bad data".
 # --------------------------------------------------------------------------- #
 def _entry_open(candles: Sequence[CandleLike], start: int) -> tuple[float | None, int | None]:
-    """``(open, bucket)`` of the first candle at or after ``start`` — the launch-hour entry."""
-    candle = next((c for c in candles if c.ts >= start), None)
-    if candle is None or candle.open is None:
+    """``(open, bucket)`` of the candle **at** ``start`` itself — the launch-hour entry.
+
+    A candle after ``start`` is not a substitute: ``(None, None)`` means the launch-hour bucket
+    is absent; ``(None, start)`` means the bucket exists but has no open price.
+    """
+    candle = next((c for c in candles if c.ts == start), None)
+    if candle is None:
         return None, None
+    if candle.open is None:
+        return None, candle.ts
     return float(candle.open), candle.ts
 
 
@@ -574,9 +585,15 @@ def intraday_range(
 
     entry, entry_ts = _entry_open(candles, start)
     if entry is None:
-        return MetricResult(
-            UNAVAILABLE, note=f"no candle with an open at or after the launch bucket {_iso(start)}"
-        )
+        if entry_ts is None:
+            return MetricResult(
+                GAP,
+                note=(
+                    f"the launch-hour bucket {_iso(start)} is absent; "
+                    "a later candle is never used as the entry price"
+                ),
+            )
+        return MetricResult(UNAVAILABLE, note="the launch-hour candle has no open price")
     if entry <= MIN_ENTRY_BASIS:
         return MetricResult(
             UNDEFINED_BASIS,

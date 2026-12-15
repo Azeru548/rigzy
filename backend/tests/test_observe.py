@@ -70,6 +70,9 @@ class Feeds:
         self.now = now
         self.pool_gap = pool_gap
         self.pool_zero = set(pool_zero_buckets)
+        self.delay_hours: int = 0
+        self.delay_days: int = 0
+        self._calls: dict[str, int] = {}
         self.day_volumes = (
             {0: 1000.0, 1: 100.0, 7: 25.0} if day_volumes is None else day_volumes
         )
@@ -77,27 +80,39 @@ class Feeds:
         self.paths: list[str] = []
 
     # -- bodies --------------------------------------------------------
-    def _body(self, path: str) -> dict:
+    def _body(self, path: str, before_timestamp: int | None = None,
+              first_call: bool = True) -> dict:
         timeframe = path.rsplit("/", 1)[-1]
         step = HOUR if timeframe == "hour" else DAY
         is_pool = "/pools/" in path
-        start = self.launch - (self.launch % step)
+        real_start = self.launch - (self.launch % step)
+        delay = (self.delay_hours * HOUR) if step == HOUR else (self.delay_days * DAY)
+        # First page of a delayed series starts late. A later page (a backward probe)
+        # returns the buckets before its before_timestamp, back to the real start.
+        start = real_start + delay if first_call else real_start
         span = (8 if step == HOUR else 9) * DAY
-        end = min(self.launch + span, self.now)
-        count = max(0, (end - start) // step) + 1
+        full_end = min(self.launch + span, self.now)
+        if first_call:
+            end = full_end if before_timestamp is None else min(full_end, before_timestamp)
+            count = max(0, (end - start) // step) + 1  # inclusive, as before
+        else:
+            end_exclusive = before_timestamp if before_timestamp is not None else full_end + step
+            count = max(0, (min(end_exclusive, full_end + step) - start) // step)
         rows = []
         for index in range(count):
-            open_price = BASE * (1 + GROWTH) ** index
+            bucket = start + index * step
+            ordinal = (bucket - real_start) // step
+            open_price = BASE * (1 + GROWTH) ** ordinal
             close = open_price * (1 + GROWTH)
             if is_pool and self.pool_gap:
                 open_price *= 1 + self.pool_gap
                 close *= 1 + self.pool_gap
             if step == HOUR:
-                volume = 0.0 if (is_pool and index in self.pool_zero) else 100.0
+                volume = 0.0 if (is_pool and ordinal in self.pool_zero) else 100.0
             else:
-                volume = self.day_volumes.get(index, 10.0)
+                volume = self.day_volumes.get(ordinal, 10.0)
             rows.append(
-                [start + index * step, open_price, max(open_price, close),
+                [bucket, open_price, max(open_price, close),
                  min(open_price, close), close, volume]
             )
         return {
@@ -112,10 +127,15 @@ class Feeds:
         # The client's base URL carries ``/api/v3/onchain``; keep only the allowlisted path.
         path = request.url.path.split("/onchain/", 1)[-1]
         self.paths.append(path)
+        params = request.url.params
+        before_timestamp = int(params["before_timestamp"]) if "before_timestamp" in params else None
         override = self.overrides.get(path)
         if override is not None:
+            self._calls[path] = self._calls.get(path, 0) + 1
             return override()  # type: ignore[operator]
-        return json_response(self._body(path))
+        seen = self._calls.get(path, 0)
+        self._calls[path] = seen + 1
+        return json_response(self._body(path, before_timestamp, first_call=(seen == 0)))
 
 
 def _client(conn, feeds: Feeds, **overrides):
@@ -661,3 +681,65 @@ def test_7d_metric_is_computed_only_after_the_bucket_closes(db):
     assert mature_row["status"] == "COMPUTED"
     assert mature_row["bucket_ts"] == MATURE + 7 * DAY
     assert mature_row["value"] is not None
+
+# --------------------------------------------------------------------------- #
+# Launch-window fixes: canonical change, exact entry, backward paging
+# --------------------------------------------------------------------------- #
+def test_old_token_with_new_canonical_and_no_pool_candles_is_due(db):
+    mint, _pool = add_token_with_pool(db, launch_ts=MATURE)
+    db.execute(
+        "UPDATE token SET last_observed_at = ?, updated_at = ? WHERE mint = ?",
+        (NOW - 2 * DAY, NOW - DAY, mint),
+    )
+    assert select_work(db, ObserveOptions(), now=NOW) == [mint]
+
+
+def test_old_token_with_pool_candles_and_no_change_is_not_due(db):
+    old_launch = NOW - 40 * DAY
+    mint, _pool = add_token_with_pool(db, launch_ts=old_launch)
+    add_run(db)
+    db.execute(
+        "INSERT INTO candle (series_scope, subject, timeframe, bucket_ts, open, high, low,"
+        " close, volume_usd, is_closed, retrieved_at, run_id)"
+        " VALUES ('pool', ?, 'hour', ?, 1.0, 1.0, 1.0, 1.0, 1.0, 1, ?,"
+        " 'observe-20261204T0230Z-abcd1234')",
+        (_pool, old_launch, old_launch),
+    )
+    db.execute(
+        "UPDATE token SET last_observed_at = ?, updated_at = ? WHERE mint = ?",
+        (NOW - 2 * DAY, NOW - 2 * DAY, mint),
+    )
+    assert select_work(db, ObserveOptions(), now=NOW) == []
+
+
+def test_missing_launch_hour_is_gap_not_a_later_entry(db):
+    mint, _pool = add_token_with_pool(db, launch_ts=MATURE)
+    feeds = Feeds(launch=MATURE)
+    feeds.delay_hours = 2
+    feeds.delay_days = 0
+    _run(db, feeds, ObserveOptions(mints=(mint,), max_backward_pages=0))
+    rows = _metrics(db, mint)
+    assert rows[("price_change", "1h")]["status"] == "GAP"
+    assert rows[("price_change", "1h")]["value"] is None
+    assert rows[("intraday_range", "")]["status"] == "GAP"
+
+
+def test_backward_probe_recovers_earlier_buckets(db):
+    mint, _pool = add_token_with_pool(db, launch_ts=MATURE)
+    feeds = Feeds(launch=MATURE)
+    feeds.delay_hours = 2
+    feeds.delay_days = 0
+    _run(db, feeds, ObserveOptions(mints=(mint,)))
+    rows = _metrics(db, mint)
+    assert rows[("price_change", "1h")]["status"] == "COMPUTED"
+    assert rows[("price_change", "1h")]["value"] == pytest.approx((1 + GROWTH) ** 2 - 1)
+
+
+def test_backward_probe_limits_extra_calls(db):
+    mint, _pool = add_token_with_pool(db, launch_ts=MATURE)
+    feeds = Feeds(launch=MATURE)
+    feeds.delay_hours = 1
+    feeds.delay_days = 0
+    result = _run(db, feeds, ObserveOptions(mints=(mint,), max_backward_pages=1))
+    assert result.counters["api_calls"] == 5  # 3 base series + 2 probes (token hour, pool hour)
+    assert _metrics(db, mint)[("price_change", "1h")]["status"] == "COMPUTED"

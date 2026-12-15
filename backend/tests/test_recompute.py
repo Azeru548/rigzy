@@ -23,7 +23,7 @@ from backend.jobs.recompute import (
     recompute,
 )
 from backend.sources.endpoints import InvalidIdentifier
-from backend.tests.helpers import HOUR, MINT, POOL, add_run, add_token_with_pool
+from backend.tests.helpers import DAY, HOUR, MINT, POOL, add_run, add_token_with_pool
 
 LAUNCH = int(datetime(2026, 12, 4, 0, 0, 0, tzinfo=timezone.utc).timestamp())
 RUN_ID = "observe-20261204T0230Z-abcd1234"
@@ -250,3 +250,134 @@ def test_cli_runs_offline_and_writes_a_report(
 def test_invalid_mint_is_rejected_before_any_read() -> None:
     with pytest.raises(InvalidIdentifier):
         RecomputeOptions(mints=("not-a-mint",))
+
+# --------------------------------------------------------------------------- #
+# Stale-metric recovery: price change, fallback, batches, rollback, zero calls
+# --------------------------------------------------------------------------- #
+from backend.jobs.recompute import _plan_token  # noqa: E402
+
+
+def _all_rows(db, mint=MINT):
+    return {
+        (r["metric"], r["horizon"]): r
+        for r in db.execute("SELECT * FROM metric WHERE mint = ?", (mint,))
+    }
+
+
+def _series(db, *, missing_launch=False, count=200, scope="token", subject=MINT, overrides=None):
+    overrides = overrides or {}
+    for index in range(count):
+        if missing_launch and index == 0:
+            continue
+        ts = LAUNCH + index * HOUR
+        open_ = overrides.get(index, 1.0 + index * 0.01)
+        candle(db, ts=ts, open_=open_, high=open_ * 1.01, low=open_ * 0.99,
+               close=open_ * 1.005, scope=scope, subject=subject)
+
+
+def test_price_change_recomputed_and_provenance_kept(db):
+    add_run(db, RUN_ID)
+    mint, _pool = add_token_with_pool(db, launch_ts=LAUNCH)
+    _series(db)
+    db.execute("INSERT INTO metric (mint, metric, horizon, status, value, series_scope, bucket_ts,"
+               " computed_at, retrieved_at, run_id) VALUES (?, 'price_change', '1h', 'COMPUTED',"
+               " 9.9, 'token', ?, ?, ?, ?)", (mint, LAUNCH + HOUR, LAUNCH + HOUR, LAUNCH + 200, RUN_ID))
+    result = recompute(db, RecomputeOptions(include_price_change=True), now=LAUNCH + 8 * DAY)
+    written = _all_rows(db)
+    assert written[("price_change", "1h")]["status"] == "COMPUTED"
+    assert written[("price_change", "1h")]["value"] == pytest.approx((1.01 * 1.005) / 1.0 - 1)
+    assert written[("price_change", "1h")]["retrieved_at"] == LAUNCH + 200
+    assert written[("price_change", "1h")]["run_id"] == RUN_ID
+    assert result.rows_written >= 5
+    assert db.execute("SELECT count(*) FROM api_request").fetchone()[0] == 0
+    assert db.execute("SELECT count(*) FROM ingest_run WHERE job = 'recompute'").fetchone()[0] == 0
+
+
+def test_missing_launch_hour_becomes_gap_not_a_later_entry(db):
+    add_run(db)
+    mint, _pool = add_token_with_pool(db, launch_ts=LAUNCH)
+    _series(db, missing_launch=True)
+    result = recompute(db, RecomputeOptions(include_price_change=True), now=LAUNCH + 8 * DAY)
+    written = _all_rows(db)
+    assert written[("price_change", "1h")]["status"] == "GAP"
+    assert written[("price_change", "1h")]["value"] is None
+    assert written[("intraday_range", "")]["status"] == "GAP"
+    change = [c for c in result.tokens[0].changes if c["metric"] == "price_change" and c["horizon"] == "1h"][0]
+    assert change["new_status"] == "GAP" and change["entry_value"] is None
+
+
+def test_gap_on_primary_falls_back_to_other_source(db):
+    add_run(db)
+    mint, pool = add_token_with_pool(db, launch_ts=LAUNCH)
+    _series(db, missing_launch=True)                      # token series lacks launch hour
+    _series(db, scope="pool", subject=pool, count=24)     # pool series has it (flat entry 1.0)
+    recompute(db, RecomputeOptions(include_price_change=True), now=LAUNCH + DAY)
+    written = _all_rows(db)
+    assert written[("price_change", "1h")]["status"] == "COMPUTED"
+    assert written[("price_change", "1h")]["series_scope"] == "pool"
+
+
+def test_canonical_change_without_pool_candles_is_blocked(db):
+    add_run(db)
+    mint, _pool = add_token_with_pool(db, launch_ts=LAUNCH)
+    _series(db, count=24)
+    db.execute("INSERT INTO metric (mint, metric, horizon, status, value, series_scope, bucket_ts,"
+               " computed_at) VALUES (?, 'price_change', '1h', 'COMPUTED', 0.5, 'pool', ?, ?)",
+               (mint, LAUNCH + HOUR, LAUNCH + HOUR))
+    db.execute("UPDATE token SET updated_at = ? WHERE mint = ?", (LAUNCH + 2 * DAY, mint))
+    db.execute("UPDATE token SET last_observed_at = ? WHERE mint = ?", (LAUNCH + DAY, mint))
+    # No pool candles under the (new) canonical pool.
+    result = recompute(db, RecomputeOptions(include_price_change=True), now=LAUNCH + 8 * DAY)
+    assert result.tokens[0].status == "blocked"
+    written = _all_rows(db)
+    assert written[("price_change", "1h")]["value"] == pytest.approx(0.5)  # untouched
+
+
+def test_batches_and_idempotency_and_dry_run(db):
+    add_run(db)
+    mint, _pool = add_token_with_pool(db, launch_ts=LAUNCH)
+    _series(db, count=24)
+    dry = recompute(db, RecomputeOptions(dry_run=True, include_price_change=True, batch_size=5),
+                    now=LAUNCH + DAY)
+    assert dry.rows_written == 0 and _all_rows(db) == {}
+    assert dry.batches_processed == 1
+    recompute(db, RecomputeOptions(include_price_change=True, batch_size=5), now=LAUNCH + DAY)
+    first = {k: (r["status"], r["value"]) for k, r in _all_rows(db).items()}
+    recompute(db, RecomputeOptions(include_price_change=True, batch_size=5), now=LAUNCH + DAY)
+    second = {k: (r["status"], r["value"]) for k, r in _all_rows(db).items()}
+    assert first == second
+    assert db.execute("SELECT count(*) FROM api_request").fetchone()[0] == 0
+
+
+def test_failed_write_rolls_back_the_token(db, monkeypatch):
+    add_run(db)
+    mint, _pool = add_token_with_pool(db, launch_ts=LAUNCH)
+    _series(db, count=24)
+    db.execute("INSERT INTO metric (mint, metric, horizon, status, value, series_scope, bucket_ts,"
+               " computed_at) VALUES (?, 'price_change', '1h', 'COMPUTED', 0.5, 'token', ?, ?)",
+               (mint, LAUNCH + HOUR, LAUNCH + HOUR))
+    import backend.jobs.recompute as rec
+
+    def boom(*a, **k):
+        raise sqlite3.OperationalError("forced failure")
+
+    monkeypatch.setattr(rec, "_upsert_metric", boom)
+    result = recompute(db, RecomputeOptions(include_price_change=True), now=LAUNCH + DAY)
+    assert result.tokens[0].status == "failed"
+    written = _all_rows(db)
+    assert written[("price_change", "1h")]["value"] == pytest.approx(0.5)  # unchanged
+
+
+def test_exclude_metrics_and_only_price_change(db):
+    add_run(db)
+    mint, _pool = add_token_with_pool(db, launch_ts=LAUNCH)
+    _series(db, count=24)
+    opts = RecomputeOptions(include_price_change=True, exclude_metrics=("max_drawdown", "time_to_peak"))
+    recompute(db, opts, now=LAUNCH + DAY)
+    written = _all_rows(db)
+    assert ("max_drawdown", "") not in written and ("time_to_peak", "") not in written
+    assert written[("price_change", "1h")]["status"] == "COMPUTED"
+    opts2 = RecomputeOptions(include_price_change=True, only_metrics=("price_change",))
+    result = recompute(db, opts2, now=LAUNCH + DAY)
+    names = {c["metric"] for t in result.tokens for c in t.changes}
+    assert names == {"price_change"}
