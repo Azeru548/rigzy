@@ -1,86 +1,357 @@
+import Link from "next/link";
+
+import { MetricTile } from "@/components/MetricTile";
 import { SearchForm } from "@/components/SearchForm";
+import { CohortDiagram, ClockDiagram, PoolDiagram, VolumeDiagram } from "@/components/VisualAssets";
+import { getToken, getTokenMetrics, type TokenDetail, type TokenMetrics } from "@/lib/api";
+import { formatAge, formatCount, formatDateUtc } from "@/lib/format";
+import { volumeInterpretation } from "@/lib/interpret";
 
 import styles from "./page.module.css";
 
 export const revalidate = 60;
 
-export default function HomePage() {
+const BONK_MINT = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+
+function usd(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  if (Math.abs(value) >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+  if (Math.abs(value) >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
+  return `$${value.toFixed(2)}`;
+}
+
+interface PreviewData {
+  token: TokenDetail;
+  metrics: TokenMetrics;
+}
+
+async function loadPreview(): Promise<PreviewData | null> {
+  try {
+    const [token, metrics] = await Promise.all([getToken(BONK_MINT), getTokenMetrics(BONK_MINT)]);
+    return { token, metrics };
+  } catch {
+    return null;
+  }
+}
+
+function VolumeBars({ metrics }: { metrics: TokenMetrics }) {
+  const c = metrics.volume_decay.components;
+  const v1 = typeof c.v1 === "number" ? c.v1 : null;
+  const v7 = typeof c.v7 === "number" ? c.v7 : null;
+  const metric = metrics.volume_decay.metric;
+
+  if (metric.status !== "COMPUTED" || v1 === null || v7 === null || v1 <= 0 || v7 < 0) {
+    return (
+      <div className={styles.previewChart}>
+        <p className={styles.previewChartTitle}>Day 1 vs day 7 trading volume (USD)</p>
+        <p className={styles.previewReading}>
+          Day 7 volume is not measured yet ({metric.status_text}), so no bars are drawn.
+        </p>
+      </div>
+    );
+  }
+
+  const max = Math.max(v1, v7, 1);
+  const height = 82;
+  const h1 = Math.max(2, (v1 / max) * height);
+  const h7 = Math.max(2, (v7 / max) * height);
+
+  return (
+    <div className={styles.previewChart}>
+      <p className={styles.previewChartTitle}>Day 1 vs day 7 trading volume (USD)</p>
+      <svg
+        viewBox="0 0 320 132"
+        role="img"
+        aria-label={`Bar chart of daily trading volume: day 1 is ${usd(v1)}, day 7 is ${usd(v7)}.`}
+      >
+        <line x1="12" y1="100" x2="308" y2="100" stroke="#2a2f26" strokeWidth="1" />
+        <rect x="66" y={100 - h1} width="68" height={h1} rx="4" fill="#b7f36b">
+          <title>{`Day 1: ${usd(v1)}`}</title>
+        </rect>
+        <rect x="186" y={100 - h7} width="68" height={h7} rx="4" fill="#4a5442">
+          <title>{`Day 7: ${usd(v7)}`}</title>
+        </rect>
+        <text x="100" y="116" textAnchor="middle" fill="#9ba48f" fontSize="11">Day 1</text>
+        <text x="220" y="116" textAnchor="middle" fill="#9ba48f" fontSize="11">Day 7</text>
+        <text x="100" y={94 - h1} textAnchor="middle" fill="#e5e9df" fontSize="12" fontWeight="700">{usd(v1)}</text>
+        <text x="220" y={94 - h7} textAnchor="middle" fill="#e5e9df" fontSize="12" fontWeight="700">{usd(v7)}</text>
+        <text x="12" y="10" fill="#9ba48f" fontSize="10">USD volume</text>
+      </svg>
+    </div>
+  );
+}
+
+export default async function HomePage() {
+  const preview = await loadPreview();
+
   return (
     <main>
-      <section className={`shell ${styles.hero}`}>
-        <h1 className={styles.title}>
-          Every launch, measured against launches like it.
-        </h1>
-        <p className={styles.lede}>
-          Rigzy reads on-chain candles and compares a token with launches from the same period and
-          pool type. It shows the number, the sample size and the reason when a number does not
-          exist.
-        </p>
-        <div className={styles.search}>
-          <SearchForm autoFocus />
+      <section className={`shell ${styles.hero}`} id="analyse">
+        <div className={styles.heroGrid}>
+          <div>
+            <h1 className={styles.title}>A launch is only evidence when you can compare it.</h1>
+            <p className={styles.lede}>
+              Rigzy finds a token&apos;s canonical launch pool, measures price and activity from the
+              launch hour, and compares it with launches of the same age. It shows the value, the
+              sample size, and the reason when a value does not exist.
+            </p>
+            <div className={styles.heroActions}>
+              <Link href="#how-it-works" className={styles.primaryCta}>
+                See how it works
+              </Link>
+              <Link href="#methodology" className={styles.secondaryCta}>
+                Read the method
+              </Link>
+            </div>
+            <div className={styles.search}>
+              <SearchForm autoFocus />
+            </div>
+          </div>
+
+          <aside className={`${styles.preview} rise`} aria-label="Live BONK sample report preview">
+            <div className={styles.previewBar}>
+              <span className={styles.previewBrand}>Rigzy report preview</span>
+              <span className={styles.previewLive}>Live public API data</span>
+            </div>
+            {preview ? (
+              <>
+                <div className={styles.previewBody}>
+                  <div className={styles.previewHead}>
+                    <div>
+                      <p className={styles.previewSymbol}>{preview.token.token.symbol ?? "BONK"}</p>
+                      <p className={styles.previewName}>
+                        {preview.token.token.name ?? "Bonk"} · launched{" "}
+                        {formatDateUtc(preview.token.token.launch_at)} · age{" "}
+                        {formatAge(preview.token.token.age_seconds)}
+                      </p>
+                    </div>
+                    <span className={styles.previewBadge}>
+                      {preview.token.history.complete ? "History complete" : "History incomplete"}
+                    </span>
+                  </div>
+
+                  <VolumeBars metrics={preview.metrics} />
+                  <p className={styles.previewReading}>
+                    {volumeInterpretation(preview.metrics, preview.token.token.launch_ts)}
+                  </p>
+
+                  <div className={styles.previewGrid}>
+                    <MetricTile
+                      label="Volume decay, day 7 vs day 1"
+                      metric={preview.metrics.volume_decay.metric}
+                      tone="neutral"
+                    />
+                    <MetricTile
+                      label="Largest fall from a peak"
+                      metric={preview.metrics.max_drawdown.metric}
+                    />
+                    <MetricTile
+                      label="Time to the highest close"
+                      metric={preview.metrics.time_to_peak.metric}
+                      tone="neutral"
+                    />
+                    <MetricTile
+                      label="Price change, 1 hour"
+                      metric={preview.metrics.price_change.horizons["1h"]}
+                    />
+                  </div>
+                  <p className={styles.previewChartTitle} style={{ marginTop: 18 }}>
+                    {formatCount(preview.token.pools.total)} known pools · canonical pool{" "}
+                    {preview.token.canonical_pool?.dex ?? "not resolved"}
+                  </p>
+                </div>
+                <div className={styles.previewFoot}>
+                  <Link href={`/token/${BONK_MINT}`}>Open the full BONK report</Link>
+                </div>
+              </>
+            ) : (
+              <div className={styles.previewBody}>
+                <p className={styles.previewChartTitle}>Live preview is not available.</p>
+                <p className={styles.previewReading}>
+                  The Rigzy API did not answer when this page was built. No sample values are shown
+                  in place of real data.
+                </p>
+                <div className={styles.previewFoot}>
+                  <Link href={`/token/${BONK_MINT}`}>Try the BONK report</Link>
+                </div>
+              </div>
+            )}
+          </aside>
         </div>
       </section>
 
       <hr className="rule" />
 
-      <section className={`shell ${styles.steps}`} aria-labelledby="how">
-        <div>
-          <h2 id="how" className={styles.h2}>
-            How Rigzy benchmarks a launch
-          </h2>
+      <section className={`shell ${styles.problem}`} aria-labelledby="problem">
+        <h2 id="problem" className={styles.h2}>
+          One number is not a launch analysis.
+        </h2>
+        <div className={styles.problemRows}>
+          <div>
+            <h3>Pools are not the launch</h3>
+            <p>
+              A mint can trade on many pools that open at different times. Mixing them hides when
+              trading actually started.
+            </p>
+          </div>
+          <div>
+            <h3>Missing is not zero</h3>
+            <p>
+              An open horizon, a gap in candles, or a thin peer group has a reason. Reporting it as
+              zero invents information.
+            </p>
+          </div>
+          <div>
+            <h3>A number needs a sample</h3>
+            <p>
+              A percentile means little when only three similar launches exist. Rigzy states the
+              peer count and the comparison level.
+            </p>
+          </div>
         </div>
-        <ol className={styles.list}>
-          <li>
-            <span className={styles.num}>01</span>
+      </section>
+
+      <section className={`shell ${styles.features}`} id="how-it-works" aria-labelledby="how-it-works-title">
+        <h2 id="how-it-works-title" className={styles.h2}>
+          How Rigzy measures a launch
+        </h2>
+        <div className={styles.featureRows}>
+          <article className={styles.feature}>
             <div>
               <h3>One launch pool, one clock</h3>
               <p>
-                A mint can have many pools. Core metrics use the earliest canonical launch pool
-                only. Activity across all known pools is a separate, labelled view, never folded
-                into a single-pool metric.
+                Core metrics use the earliest canonical launch pool only. Activity across all known
+                pools is a separate, labelled view and is never folded into a single-pool metric.
               </p>
             </div>
-          </li>
-          <li>
-            <span className={styles.num}>02</span>
+            <div className={styles.spark}>
+              <PoolDiagram />
+              <p>Many pools can exist for one mint. The earliest canonical pool is the measured one.</p>
+            </div>
+          </article>
+
+          <article className={styles.feature}>
             <div>
-              <h3>A fixed launch clock</h3>
+              <h3>Fixed horizons from the launch hour</h3>
               <p>
                 Price change is measured from the launch-hour open to the close of the bucket at
-                exactly one hour, six hours, 24 hours and seven days. A horizon that has not
-                closed is reported as not yet available, never as zero.
+                exactly one hour, six hours, 24 hours and seven days. An open horizon is reported
+                as not yet available.
               </p>
             </div>
-          </li>
-          <li>
-            <span className={styles.num}>03</span>
+            <div className={styles.spark}>
+              <ClockDiagram />
+              <p>Every horizon shares the same open. A bucket that has not closed stays missing.</p>
+            </div>
+          </article>
+
+          <article className={styles.feature}>
+            <div>
+              <h3>Volume after launch is measured, not assumed</h3>
+              <p>
+                Rigzy compares day 1 volume with day 7 volume from stored candles. If either day is
+                incomplete, the decay ratio is not computed.
+              </p>
+            </div>
+            <div className={styles.spark}>
+              <VolumeDiagram />
+              <p>Day 7 volume divided by day 1 volume shows whether activity faded or held.</p>
+            </div>
+          </article>
+
+          <article className={styles.feature}>
             <div>
               <h3>Peers with a stated level</h3>
               <p>
-                Peers share the launch day, DEX and quote asset. When that is too thin the
-                comparison widens in a fixed order, and the level actually used is printed next to
-                the percentile. Below 20 comparable launches no percentile is published.
+                Peers share the launch day, DEX and quote asset. When that group is too thin, the
+                comparison widens in a fixed order, and the level used is printed next to the
+                percentile. Below 20 comparable launches, no percentile is published.
+              </p>
+            </div>
+            <div className={styles.spark}>
+              <CohortDiagram />
+              <p>The band shows the middle half of peers. The line marks the peer median.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section className={`shell ${styles.steps}`} id="benchmarking" aria-labelledby="benchmarking-title">
+        <h2 id="benchmarking-title" className={styles.h2}>
+          How the benchmark works
+        </h2>
+        <ol className={styles.list}>
+          <li>
+            <div>
+              <h3>Find the canonical pool</h3>
+              <p>
+                Rigzy lists the pools for the mint and picks the earliest usable launch pool. Other
+                pools are kept for the cross-pool view.
+              </p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Measure from stored candles</h3>
+              <p>
+                Hourly and daily candles give price change, volume decay, drawdown, range and time
+                to peak. Each value carries a status and the time it was measured to.
+              </p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Compare at the same age</h3>
+              <p>
+                Rigzy ranks each measured outcome against launches at the same age. The page shows
+                the peer count, the quartiles and the comparison level beside the percentile.
               </p>
             </div>
           </li>
         </ol>
       </section>
 
-      <hr className="rule" />
-
-      <section className={`shell ${styles.limits}`} aria-labelledby="not">
-        <div>
-          <h2 id="not" className={styles.h2}>
+      <section className={`shell ${styles.method}`} id="methodology" aria-labelledby="methodology-title">
+        <div className={styles.methodHead}>
+          <h2 id="methodology-title" className={styles.h2}>
             What this is not
           </h2>
+          <p>
+            Rigzy reports measured values and their statuses. It does not fill gaps with estimates,
+            scores or predictions.
+          </p>
         </div>
-        <ul className={styles.limitsList}>
-          <li>No back-filled liquidity history. The reserve series starts at the first observation and is never reconstructed.</li>
-          <li>No per-trade history. Buy and sell counts are the feed&apos;s rolling windows, recorded forward only.</li>
-          <li>No predictions or scores. Only measured values and their statuses.</li>
-          <li>No seven-day value before day eight, because that bucket has not closed.</li>
-          <li>No complete cross-pool total when a known pool was never observed. The page says so.</li>
-        </ul>
+        <div className={styles.ledger}>
+          <ul>
+            <li>No back-filled liquidity history. The reserve series starts at the first observation.</li>
+            <li>No per-trade history. Buy and sell counts are the feed&apos;s rolling windows, recorded forward only.</li>
+            <li>No complete cross-pool total when a known pool was never observed. The page says so.</li>
+          </ul>
+          <ul>
+            <li>No seven-day value before the bucket closes.</li>
+            <li>No percentile published from fewer than 20 measured peers.</li>
+            <li>No prediction, score or price target.</li>
+          </ul>
+          <ul>
+            <li>No invented series when the provider holds no data for the launch window.</li>
+            <li>No silent fallback: every missing value prints its reason.</li>
+            <li>No mixing of canonical-pool metrics and cross-pool activity.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section className={`shell ${styles.finalCta}`} aria-labelledby="final-cta">
+        <h2 id="final-cta">Start with a mint address.</h2>
+        <p>
+          Search any Solana mint. If Rigzy has not observed it, the API tries on-demand discovery
+          and reports exactly what it found.
+        </p>
+        <div className={styles.finalSearch}>
+          <SearchForm variant="compact" id="mint-footer" />
+        </div>
+        <p className={styles.finalLink}>
+          Or open the live sample: <Link href={`/token/${BONK_MINT}`}>BONK report</Link>
+        </p>
       </section>
     </main>
   );

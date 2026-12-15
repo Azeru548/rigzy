@@ -12,14 +12,15 @@ export default function LoadingToken() {
           lookup can take a few seconds. Nothing is estimated while it runs.
         </p>
       </div>
-      <div className={styles.grid} style={{ marginTop: 44 }}>
+      <div className={styles.grid} style={{ marginTop: 24 }}>
         {[0, 1, 2, 3].map((index) => (
           <div
             key={index}
             style={{
               height: 148,
-              background: "var(--surface-soft)",
-              borderRadius: 8,
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
+              borderRadius: 10,
             }}
           />
         ))}

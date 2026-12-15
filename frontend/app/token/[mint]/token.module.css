@@ -4,18 +4,26 @@
 }
 
 .back {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
+  font-weight: 600;
   color: var(--muted);
   text-decoration: none;
+  padding: 6px 2px;
+  border-radius: 6px;
+  transition: color 160ms ease, transform 160ms ease;
 }
 
-.back:hover { color: var(--ink); text-decoration: underline; }
+.back:hover { color: var(--accent); text-decoration: none; transform: translateX(-2px); }
 
 .identity {
-  margin-top: 28px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--line);
+  margin-top: 24px;
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 
 .titleRow {
@@ -27,18 +35,18 @@
 }
 
 .symbol {
-  font-size: clamp(32px, 4.5vw, 48px);
+  font-size: clamp(36px, 5vw, 56px);
   font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .name {
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .badges {
@@ -49,7 +57,7 @@
 }
 
 .mint {
-  margin-top: 16px;
+  margin-top: 18px;
   font-size: 13px;
   color: var(--ink-2);
   overflow-wrap: anywhere;
@@ -57,18 +65,20 @@
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 20px 28px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 22px 28px;
   margin: 28px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
 
 .facts dt {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .facts dd {
@@ -78,17 +88,18 @@
 }
 
 .banner {
-  margin-top: 28px;
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  margin-top: 24px;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
   color: var(--ink-2);
 }
 
 .bannerTitle {
   font-size: 16px;
   font-weight: 700;
-  color: var(--red);
+  color: var(--amber);
   margin-bottom: 10px;
 }
 
@@ -110,33 +121,116 @@
   color: var(--ink-2);
 }
 
-.section { margin-top: 56px; }
+.section { margin-top: 64px; scroll-margin-top: 88px; }
 
-.sectionHead { margin-bottom: 24px; }
+.sectionHead { margin-bottom: 26px; }
+
+.findings {
+  margin-top: 32px;
+  padding: 28px 30px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: 14px;
+}
+
+.findingsTitle {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  margin-bottom: 14px;
+}
+
+.findingList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.findingList li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.findingList li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.reading {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  max-width: 76ch;
+}
+
+.readings, .chartStack { display: grid; gap: 18px; margin-top: 20px; }
+.chartStack .reading { margin-top: 0; }
+
+.chartNote {
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 80ch;
+}
+
+.rawDetails {
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.rawSummary {
+  cursor: pointer;
+  padding: 16px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+  transition: color 160ms ease;
+}
+
+.rawSummary:hover { color: var(--accent); }
+.rawSummary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.rawBody { padding: 4px 20px 20px; }
+.rawBody .components { margin-top: 8px; padding-top: 20px; }
 
 .sectionHead h2 {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   color: var(--ink);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .sectionHead p {
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--muted);
-  max-width: 64ch;
+  max-width: 70ch;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px 24px;
+  gap: 16px;
 }
 
 .gridTwo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px 24px;
+  gap: 16px;
 }
 
 .entryNote {
@@ -149,20 +243,20 @@
 .components {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
-  margin-top: 28px;
-  padding-top: 24px;
+  gap: 32px;
+  margin-top: 32px;
+  padding-top: 28px;
   border-top: 1px solid var(--line);
 }
 
 .componentLabel {
   display: block;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .components ul {
@@ -176,7 +270,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 16px;
-  padding: 9px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
   font-size: 14px;
   color: var(--ink-2);
@@ -202,7 +296,12 @@
   color: var(--muted);
 }
 
-.tableWrap { overflow-x: auto; }
+.tableWrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
 
 .table {
   width: 100%;
@@ -213,36 +312,39 @@
 
 .table th {
   text-align: left;
-  padding: 10px 12px;
+  padding: 14px 16px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
   border-bottom: 1px solid var(--line-strong);
+  background: var(--elevated);
 }
 
 .table td {
-  padding: 12px;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--line);
   color: var(--ink-2);
   vertical-align: middle;
 }
 
 .table tr:last-child td { border-bottom: 0; }
-.table td:first-child { font-weight: 600; color: var(--ink); }
+.table td:first-child { font-weight: 700; color: var(--ink); }
 
 .poolAddress {
   font-size: 13px;
   overflow-wrap: anywhere;
-  color: var(--ink-2);
+  color: var(--accent);
   margin-bottom: 20px;
 }
 
 .freshness {
-  margin-top: 56px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
+  margin-top: 64px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
   color: var(--muted);
   font-size: 13px;
 }
@@ -250,13 +352,13 @@
 .state {
   padding-top: 72px;
   padding-bottom: 72px;
-  max-width: 720px;
+  max-width: 760px;
 }
 
 .stateTitle {
-  font-size: clamp(28px, 4vw, 40px);
+  font-size: clamp(30px, 4.5vw, 44px);
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
@@ -271,7 +373,7 @@
 .stateMint {
   margin-top: 20px;
   font-size: 13px;
-  color: var(--ink-2);
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -285,18 +387,18 @@
 
 .stateButton {
   display: inline-block;
-  padding: 11px 20px;
+  padding: 12px 22px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: none;
 }
 
-.stateButton:hover { background: var(--accent-hover); text-decoration: none; }
+.stateButton:hover { background: var(--accent-hover); color: var(--accent-ink); text-decoration: none; }
 
 .stateHint { margin-top: 18px; font-size: 13px; color: var(--muted); }
 
@@ -306,6 +408,13 @@
 
 @media (max-width: 640px) {
   .grid, .gridTwo, .components { grid-template-columns: 1fr; }
-  .section { margin-top: 40px; }
+  .section { margin-top: 48px; }
   .state { padding-top: 44px; padding-bottom: 44px; }
+  .identity { padding: 24px 20px; }
+  .findings { padding: 22px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rawSummary { transition: none; }
+  .back:hover { transform: none; }
 }

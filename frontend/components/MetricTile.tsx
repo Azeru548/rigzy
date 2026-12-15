@@ -26,7 +26,7 @@ export function MetricTile({ label, metric, tone = "movement", detail, reversed 
           : styles.neutralValue;
 
   return (
-    <div className={`${styles.tile} ${reversed ? styles.reversed : ""}`}>
+    <div className={`${styles.tile} ${reversed ? styles.reversed : ""}`} tabIndex={0} title={`${label}: ${computed ? metric.display : metric.status_text}`}>
       <div className={styles.head}>
         <span className={styles.label}>{label}</span>
         <StatusBadge status={metric.status} onIvory={reversed} />

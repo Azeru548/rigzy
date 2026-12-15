@@ -16,48 +16,50 @@
 }
 
 /*
- * Rigzy — clean and calm.
- * White page, dark grey text, thin lines, lots of space.
- * Colour is used only for numbers that go up or down and for status.
+ * Rigzy — dark financial intelligence.
+ * Deep green-black surfaces, one lime accent used with restraint.
+ * Colour marks direction and status only; missing data always prints its reason.
  */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-soft: #f9fafb;
-  --line: #e5e7eb;
-  --line-strong: #d1d5db;
-  --ink: #111827;
-  --ink-2: #374151;
-  --muted: #6b7280;
-  --accent: #111827;
-  --accent-hover: #1f2937;
-  --green: #15803d;
-  --green-bright: #15803d;
-  --red: #b91c1c;
-  --vermilion: #b91c1c;
-  --vermilion-bright: #b91c1c;
-  --amber: #b45309;
-  --amber-bright: #b45309;
+  --bg: #10120f;
+  --surface: #191d18;
+  --surface-soft: #191d18;
+  --elevated: #222820;
+  --line: #2a2f26;
+  --line-strong: #3a4034;
+  --ink: #e5e9df;
+  --ink-2: #c3c9b8;
+  --muted: #9ba48f;
+  --accent: #b7f36b;
+  --accent-ink: #131703;
+  --accent-hover: #c8f889;
+  --green: #b7f36b;
+  --green-bright: #b7f36b;
+  --red: #ff9d8a;
+  --vermilion: #ff9d8a;
+  --vermilion-bright: #ff9d8a;
+  --amber: #e8c468;
+  --amber-bright: #e8c468;
 
-  /* Old names, now mapped to calm light values. */
-  --bed: #ffffff;
-  --bed-deep: #f9fafb;
-  --slate: #ffffff;
-  --slate-deep: #ffffff;
-  --slate-soft: #f3f4f6;
-  --ivory: #ffffff;
-  --paper: #ffffff;
-  --ink-soft: #374151;
-  --slate-text: #111827;
-  --slate-text-2: #6b7280;
-  --line-on-bed: #e5e7eb;
-  --line-on-slate: #e5e7eb;
-  --line-on-ivory: #e5e7eb;
-  --on-bed-text: #111827;
-  --on-bed-2: #6b7280;
+  /* Legacy names kept mapped so older modules keep working. */
+  --bed: #10120f;
+  --bed-deep: #191d18;
+  --slate: #191d18;
+  --slate-deep: #222820;
+  --slate-soft: #222820;
+  --ivory: #222820;
+  --paper: #191d18;
+  --ink-soft: #c3c9b8;
+  --slate-text: #e5e9df;
+  --slate-text-2: #9ba48f;
+  --line-on-bed: #2a2f26;
+  --line-on-slate: #2a2f26;
+  --line-on-ivory: #2a2f26;
+  --on-bed-text: #e5e9df;
+  --on-bed-2: #9ba48f;
 
-  --radius: 8px;
-  --max: 880px;
+  --radius: 10px;
+  --max: 1180px;
   --font-sans: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
@@ -76,10 +78,10 @@ html, body {
 }
 
 a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-a:hover { color: var(--muted); }
+a:hover { color: var(--accent); }
 
 a:focus-visible, button:focus-visible, input:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -87,7 +89,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
 p { margin: 0; }
 button, input { font: inherit; color: inherit; }
 
-::selection { background: #e5e7eb; color: var(--ink); }
+::selection { background: var(--accent); color: var(--accent-ink); }
 
 .mono {
   font-family: var(--font-mono);
@@ -104,8 +106,30 @@ button, input { font: inherit; color: inherit; }
 
 .rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
 
+.viz { display: block; width: 100%; height: auto; }
+
+/* Subtle entrance for hero art pieces; disabled under reduced-motion above. */
+@keyframes rigzy-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rise { animation: rigzy-rise 480ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+}
+
 .shell { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
 @media (max-width: 640px) {
   .shell { padding: 0 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

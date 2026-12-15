@@ -7,7 +7,15 @@ import { isValidMint } from "@/lib/format";
 
 import styles from "./SearchForm.module.css";
 
-export function SearchForm({ autoFocus = false }: { autoFocus?: boolean }) {
+export function SearchForm({
+  autoFocus = false,
+  variant = "hero",
+  id = "mint",
+}: {
+  autoFocus?: boolean;
+  variant?: "hero" | "compact";
+  id?: string;
+}) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,14 +37,17 @@ export function SearchForm({ autoFocus = false }: { autoFocus?: boolean }) {
     router.push(`/token/${mint}`);
   }
 
+  const errorId = `${id}-error`;
+  const helpId = `${id}-help`;
+
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
-      <label className={styles.label} htmlFor="mint">
+    <form className={`${styles.form} ${variant === "compact" ? styles.compact : ""}`} onSubmit={submit} noValidate>
+      <label className={styles.label} htmlFor={id}>
         Solana mint address
       </label>
       <div className={styles.row}>
         <input
-          id="mint"
+          id={id}
           name="mint"
           className={`mono ${styles.input}`}
           value={value}
@@ -50,18 +61,18 @@ export function SearchForm({ autoFocus = false }: { autoFocus?: boolean }) {
           spellCheck={false}
           autoFocus={autoFocus}
           aria-invalid={error !== null}
-          aria-describedby={error ? "mint-error" : "mint-help"}
+          aria-describedby={error ? errorId : helpId}
         />
-        <button className={styles.button} type="submit">
-          Analyse
+        <button className={styles.button} type="submit" title="Analyse this mint" aria-label="Analyse this mint">
+          Analyse a token
         </button>
       </div>
       {error ? (
-        <p className={styles.error} id="mint-error" role="alert">
+        <p className={styles.error} id={errorId} role="alert">
           {error}
         </p>
       ) : (
-        <p className={styles.help} id="mint-help">
+        <p className={styles.help} id={helpId}>
           The mint is the identity. Two tokens with the same symbol stay two separate pages.
         </p>
       )}

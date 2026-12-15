@@ -4,7 +4,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: 140px 1fr;
   gap: 28px;
   padding: 28px 0;
   border-bottom: 1px solid var(--line);
@@ -14,7 +14,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
 }
 
 .horizon {
@@ -32,11 +32,11 @@
 }
 
 .percentile {
-  font-size: 36px;
-  font-weight: 700;
+  font-size: 38px;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .percentileUnit {
@@ -64,7 +64,7 @@
 
 .quartiles dd { margin: 0; font-size: 14px; color: var(--ink); }
 
-.chart { margin-top: 20px; max-width: 560px; }
+.chart { margin-top: 20px; max-width: 620px; }
 
 .axis {
   display: flex;
@@ -77,7 +77,7 @@
 
 .track {
   position: relative;
-  height: 8px;
+  height: 12px;
   background: var(--line);
   border-radius: 999px;
 }
@@ -86,25 +86,25 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: #9ca3af;
+  background: #6f7a64;
   border-radius: 999px;
 }
 
 .mid {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  top: -4px;
+  bottom: -4px;
   width: 2px;
-  background: var(--muted);
+  background: var(--ink);
 }
 
 .marker {
   position: absolute;
-  top: -5px;
-  bottom: -5px;
-  width: 3px;
-  margin-left: -1.5px;
-  background: var(--ink);
+  top: -6px;
+  bottom: -6px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--accent);
   border-radius: 999px;
 }
 
@@ -122,13 +122,13 @@
 
 .progressTrack {
   flex: 1;
-  height: 6px;
+  height: 8px;
   background: var(--line);
   border-radius: 999px;
   overflow: hidden;
 }
 
-.progressFill { height: 100%; background: var(--ink); }
+.progressFill { height: 100%; background: var(--accent); }
 
 .progressLabel { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
@@ -137,6 +137,6 @@
 @media (max-width: 640px) {
   .row { grid-template-columns: 1fr; gap: 14px; padding: 24px 0; }
   .rowHead { flex-direction: row; align-items: center; justify-content: space-between; }
-  .percentile { font-size: 30px; }
-  .quartiles { gap: 18px; }
+  .percentile { font-size: 32px; }
+  .quartiles { gap: 18px; flex-wrap: wrap; }
 }
