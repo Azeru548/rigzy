@@ -63,6 +63,23 @@ jobs:
           sleep 2
           curl -fsS http://127.0.0.1:4173/index.html > /dev/null
 
+      - name: Render key frames for review
+        working-directory: video
+        env:
+          FILM_URL: http://127.0.0.1:4173/index.html
+        run: node preview.mjs
+
+      - name: Build a review sheet and publish it
+        run: |
+          mkdir -p video/out
+          ffmpeg -y -framerate 1 -i video/preview/%02d.jpg \
+            -vf "scale=640:-1,tile=6x6" -frames:v 1 video/out/preview-sheet.jpg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add video/out/preview-sheet.jpg
+          git commit -m "Render video preview sheet [skip ci]" || echo "nothing to commit"
+          git push origin HEAD:demo-video
+
       - name: Render frames
         working-directory: video
         env:

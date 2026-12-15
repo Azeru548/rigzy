@@ -1,0 +1,60 @@
+name: Rigzy video preview sheet
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax check
+        run: node --check video/preview.mjs
+      - name: Install dependencies
+        working-directory: video
+        run: npm install --no-audit --no-fund
+      - name: Install Playwright Chromium
+        working-directory: video
+        run: npx playwright install --with-deps chromium
+      - name: Stage local fonts
+        run: |
+          mkdir -p video/assets/fonts
+          cp frontend/public/fonts/archivo-latin.woff2 video/assets/fonts/
+      - name: Capture the live app
+        working-directory: video
+        env:
+          RIGZY_URL: https://rigzy.vercel.app
+        run: node capture.mjs
+      - name: Serve the film page
+        run: |
+          (cd video && python3 -m http.server 4173 > /tmp/film-http.log 2>&1 &)
+          sleep 2
+      - name: Render key frames
+        working-directory: video
+        env:
+          FILM_URL: http://127.0.0.1:4173/index.html
+        run: node preview.mjs
+      - name: Build the contact sheet
+        run: |
+          mkdir -p video/out
+          ffmpeg -y -framerate 1 -i video/preview/%02d.jpg \
+            -vf "scale=640:-1,tile=6x6" -frames:v 1 video/out/preview-sheet.jpg
+      - name: Upload preview sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: rigzy-preview-sheet
+          path: video/out/preview-sheet.jpg
+      - name: Commit the preview sheet for review
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add video/out/preview-sheet.jpg
+          git commit -m "Render video preview sheet [skip ci]" || echo "nothing to commit"
+          git push origin HEAD:demo-video
