@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { BrandMark } from "@/components/BrandMark";
@@ -11,11 +8,10 @@ import styles from "@/app/layout.module.css";
 
 /**
  * Shared header and footer. The landing page sits in the warm-white paper
- * world; every other route keeps the dark report palette.
+ * world; every other route keeps the dark report palette. The theme is a
+ * server-rendered prop so the first HTML matches the hydrated tree.
  */
-export function SiteChrome({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const paper = pathname === "/";
+export function SiteChrome({ children, paper = false }: { children: ReactNode; paper?: boolean }) {
   const tone = paper ? "paper" : "dark";
 
   return (
