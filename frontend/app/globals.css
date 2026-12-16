@@ -54,6 +54,8 @@
   --vermilion-bright: #ff9d8a;
   --amber: #e8c468;
   --amber-bright: #e8c468;
+  --band: #626d58;
+  --shadow-float: 0 8px 20px rgba(0, 0, 0, 0.28);
 
   /* Legacy names kept mapped so older modules keep working. */
   --bed: #10120f;
@@ -150,10 +152,9 @@ button, input { font: inherit; color: inherit; }
 }
 
 /*
- * Paper edition — the landing page's warm-white editorial world, drawn from
- * the ASCII koi artwork: paper ground, fine graph-paper grid, charcoal ink,
- * koi green as the single spot colour. Scoped so the token report keeps its
- * own dark palette.
+ * Paper edition — the warm-white editorial world, drawn from the ASCII koi
+ * artwork: paper ground, fine graph-paper grid, charcoal ink, koi green as
+ * the single spot colour. Used by the landing page and the token report.
  */
 .paper {
   --bg: #f4f1e7;
@@ -171,6 +172,8 @@ button, input { font: inherit; color: inherit; }
   --green: #2f7029;
   --red: #a23a29;
   --amber: #85560f;
+  --band: #cfcbb9;
+  --shadow-float: 0 8px 20px rgba(28, 30, 24, 0.12);
 
   /* Legacy aliases, remapped for the light world. */
   --bed: #f4f1e7;
@@ -199,7 +202,7 @@ button, input { font: inherit; color: inherit; }
 }
 
 .paper ::selection { background: var(--accent); color: var(--accent-ink); }
-.paper a { color: var(--ink); }
-.paper a:hover { color: var(--accent); }
+:where(.paper) a { color: var(--ink); }
+:where(.paper) a:hover { color: var(--accent); }
 
 body:has(.paper) { background: #f4f1e7; }

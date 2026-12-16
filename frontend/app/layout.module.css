@@ -1,18 +1,37 @@
 .header {
+  --pill-bg: rgba(25, 29, 24, 0.55);
+  --pill-sheen: rgba(255, 255, 255, 0.12);
+  --pill-border: rgba(255, 255, 255, 0.14);
+  --pill-inset: rgba(255, 255, 255, 0.1);
+  --pill-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   position: sticky;
   top: 0;
-  z-index: 20;
-  background: rgba(16, 18, 15, 0.92);
-  border-bottom: 1px solid var(--line);
+  z-index: 30;
+  padding: 12px 0;
+  background: transparent;
+  border-bottom: 0;
 }
 
-.inner {
+/* Floating liquid-glass capsule that holds the navigation. */
+.pill {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px 32px;
-  min-height: 68px;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  min-height: 64px;
+  padding: 8px 10px 8px 24px;
+  border-radius: 999px;
+  border: 1px solid var(--pill-border);
+  background:
+    radial-gradient(120% 160% at 10% -30%, var(--pill-sheen) 0%, transparent 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 55%),
+    var(--pill-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 var(--pill-inset),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04),
+    var(--pill-shadow);
 }
 
 .brand {
@@ -64,7 +83,7 @@
   background: var(--accent);
   color: var(--accent-ink);
   border: 1px solid var(--accent);
-  border-radius: var(--radius);
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -125,24 +144,26 @@
 @media (max-width: 800px) {
   .nav { display: none; }
   .headerCta { margin-left: auto; }
+  .pill { gap: 12px 16px; padding: 8px 8px 8px 18px; min-height: 58px; }
   .footerInner { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 560px) {
   .footerInner { grid-template-columns: 1fr; }
-  .inner { gap: 12px 16px; }
+  .pill { gap: 10px 12px; padding-left: 16px; }
 }
 
-/* Paper edition chrome — the landing page only. Colours come from .paper. */
+/* Paper edition chrome — the landing page and token report. Colours come from .paper. */
 .paperHeader {
-  background: rgba(244, 241, 231, 0.82);
-  border-bottom: 1px solid rgba(28, 30, 24, 0.12);
-  -webkit-backdrop-filter: blur(14px) saturate(1.05);
-  backdrop-filter: blur(14px) saturate(1.05);
+  --pill-bg: rgba(244, 241, 231, 0.55);
+  --pill-sheen: rgba(255, 255, 255, 0.85);
+  --pill-border: rgba(255, 255, 255, 0.7);
+  --pill-inset: rgba(255, 255, 255, 0.9);
+  --pill-shadow: 0 12px 32px rgba(28, 30, 24, 0.1), 0 2px 6px rgba(28, 30, 24, 0.05);
 }
 
-.paperHeader .inner {
-  min-height: 76px;
+.paperHeader .pill {
+  min-height: 68px;
 }
 
 .paperHeader .brandText {
@@ -172,7 +193,7 @@
   padding: 11px 20px;
   background: var(--ink);
   border-color: var(--ink);
-  border-radius: 6px;
+  border-radius: 999px;
   color: var(--bg);
 }
 
@@ -208,7 +229,13 @@
 }
 
 @media (max-width: 800px) {
-  .paperHeader .inner { min-height: 64px; }
+  .paperHeader .pill { min-height: 58px; }
   .paperHeader .headerCta { padding: 9px 14px; font-size: 13px; }
   .paperHeader .brandText { font-size: 26px; }
+}
+
+/* Without backdrop blur, fall back to a solid capsule. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header { --pill-bg: #10120f; }
+  .paperHeader { --pill-bg: #f4f1e7; }
 }

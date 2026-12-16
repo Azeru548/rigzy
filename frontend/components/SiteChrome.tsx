@@ -7,8 +7,8 @@ import { Tooltip } from "@/components/Tooltip";
 import styles from "@/app/layout.module.css";
 
 /**
- * Shared header and footer. The landing page sits in the warm-white paper
- * world; every other route keeps the dark report palette. The theme is a
+ * Shared header and footer. The landing page and the token report sit in the
+ * warm-white paper world; other routes keep the dark palette. The theme is a
  * server-rendered prop so the first HTML matches the hydrated tree.
  */
 export function SiteChrome({ children, paper = false }: { children: ReactNode; paper?: boolean }) {
@@ -17,38 +17,40 @@ export function SiteChrome({ children, paper = false }: { children: ReactNode; p
   return (
     <div className={paper ? "paper" : undefined}>
       <header className={`${styles.header} ${paper ? styles.paperHeader : ""}`}>
-        <div className={`shell ${styles.inner}`}>
-          <Link href="/" className={styles.brand} aria-label="Rigzy home">
-            <BrandMark size={32} tone={tone} />
-            <span className={styles.brandText}>
-              Rigzy
-              {paper ? null : <small>Launch intelligence</small>}
-            </span>
-          </Link>
-          <nav className={styles.nav} aria-label="Primary">
-            <Tooltip label="Three steps: find the pool, measure it, compare it">
-              <Link href="/#how-it-works" title="Three steps: find the pool, measure it, compare it">
-                How it works
-              </Link>
-            </Tooltip>
-            <Tooltip label="See how a token ranks against launches at the same age">
-              <Link href="/#benchmarking" title="See how a token ranks against launches at the same age">
-                Benchmarking
-              </Link>
-            </Tooltip>
-            <Tooltip label="What Rigzy measures, and what it never invents">
-              <Link href="/#methodology" title="What Rigzy measures, and what it never invents">
-                Methodology
-              </Link>
-            </Tooltip>
-          </nav>
-          <Link
-            href="/#analyse"
-            className={styles.headerCta}
-            title="Analyse a token (opens the mint search)"
-          >
-            Analyse a token
-          </Link>
+        <div className="shell">
+          <div className={styles.pill}>
+            <Link href="/" className={styles.brand} aria-label="Rigzy home">
+              <BrandMark size={32} tone={tone} />
+              <span className={styles.brandText}>
+                Rigzy
+                {paper ? null : <small>Launch intelligence</small>}
+              </span>
+            </Link>
+            <nav className={styles.nav} aria-label="Primary">
+              <Tooltip label="Three steps: find the pool, measure it, compare it">
+                <Link href="/#how-it-works" title="Three steps: find the pool, measure it, compare it">
+                  How it works
+                </Link>
+              </Tooltip>
+              <Tooltip label="See how a token ranks against launches at the same age">
+                <Link href="/#benchmarking" title="See how a token ranks against launches at the same age">
+                  Benchmarking
+                </Link>
+              </Tooltip>
+              <Tooltip label="What Rigzy measures, and what it never invents">
+                <Link href="/#methodology" title="What Rigzy measures, and what it never invents">
+                  Methodology
+                </Link>
+              </Tooltip>
+            </nav>
+            <Link
+              href="/#analyse"
+              className={styles.headerCta}
+              title="Analyse a token (opens the mint search)"
+            >
+              Analyse a token
+            </Link>
+          </div>
         </div>
       </header>
 

@@ -21,7 +21,7 @@
   background: var(--elevated);
   color: var(--ink);
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 8px 10px;
   font-size: 12px;
   font-weight: 500;
@@ -32,7 +32,7 @@
   display: none;
   pointer-events: none;
   z-index: 40;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--shadow-float);
 }
 
 .alignStart .bubble {
