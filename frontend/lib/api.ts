@@ -400,12 +400,12 @@ export class ApiError extends Error {
 
 export const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
 
-async function getJson<T>(path: string): Promise<T> {
+async function getJson<T>(path: string, fresh = false): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       headers: { accept: "application/json" },
-      next: { revalidate: 60 },
+      ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
     });
   } catch {
     throw new ApiError(503, "API_UNREACHABLE", "The Rigzy API could not be reached.");
@@ -431,16 +431,16 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function getToken(mint: string): Promise<TokenDetail> {
-  return getJson<TokenDetail>(`/api/tokens/${mint}`);
+export function getToken(mint: string, fresh = false): Promise<TokenDetail> {
+  return getJson<TokenDetail>(`/api/tokens/${mint}`, fresh);
 }
 
-export function getTokenMetrics(mint: string): Promise<TokenMetrics> {
-  return getJson<TokenMetrics>(`/api/tokens/${mint}/metrics`);
+export function getTokenMetrics(mint: string, fresh = false): Promise<TokenMetrics> {
+  return getJson<TokenMetrics>(`/api/tokens/${mint}/metrics`, fresh);
 }
 
-export function getTokenBenchmarks(mint: string): Promise<Benchmarks> {
-  return getJson<Benchmarks>(`/api/tokens/${mint}/benchmarks`);
+export function getTokenBenchmarks(mint: string, fresh = false): Promise<Benchmarks> {
+  return getJson<Benchmarks>(`/api/tokens/${mint}/benchmarks`, fresh);
 }
 
 export interface ResolveResult {

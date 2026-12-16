@@ -1660,7 +1660,9 @@ export default async function TokenPage({ params }: PageProps) {
   let metrics: TokenMetrics;
   let benchmarks: Benchmarks;
   try {
-    detail = await getToken(mint);
+    // Read the token page outside the fetch cache so a cached 404 can never hide a
+    // token that was just resolved on demand.
+    detail = await getToken(mint, true);
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 404) {
       return <ReadFailure mint={mint} />;
@@ -1686,7 +1688,7 @@ export default async function TokenPage({ params }: PageProps) {
         }
         return <NotObserved mint={mint} />;
       }
-      detail = await getToken(mint);
+      detail = await getToken(mint, true);
     } catch (resolveError) {
       if (resolveError instanceof ApiError && resolveError.status === 422) {
         return <NotObserved mint={mint} invalid />;
@@ -1704,7 +1706,10 @@ export default async function TokenPage({ params }: PageProps) {
     }
   }
   try {
-    [metrics, benchmarks] = await Promise.all([getTokenMetrics(mint), getTokenBenchmarks(mint)]);
+    [metrics, benchmarks] = await Promise.all([
+      getTokenMetrics(mint, true),
+      getTokenBenchmarks(mint, true),
+    ]);
   } catch {
     return <ReadFailure mint={mint} />;
   }
