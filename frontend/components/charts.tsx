@@ -24,6 +24,15 @@ function formatAxis(format: ValueFormat, value: number): string {
       const text = Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       return value < 0 ? `-$${text}` : `$${text}`;
     }
+    // Keep fractional thousands visible so nearby ticks do not collapse to the same label.
+    if (Math.abs(value) >= 1_000 && Math.abs(value) < 1_000_000) {
+      const thousands = value / 1_000;
+      const text = Math.abs(thousands).toLocaleString("en-US", {
+        minimumFractionDigits: Number.isInteger(thousands) ? 0 : 1,
+        maximumFractionDigits: 1,
+      });
+      return thousands < 0 ? `-$${text}K` : `$${text}K`;
+    }
   }
   return formatValue(format, value);
 }

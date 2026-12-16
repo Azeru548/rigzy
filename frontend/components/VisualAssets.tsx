@@ -76,7 +76,7 @@ export function CohortDiagram() {
       <rect x="270" y="50" width="5" height="40" rx="2.5" fill="var(--accent)" />
       <text x="30" y="48" fill="var(--muted)" fontSize="11">Lowest peer</text>
       <text x="310" y="48" textAnchor="end" fill="var(--muted)" fontSize="11">Highest peer</text>
-      <text x="167" y="104" textAnchor="middle" fill="var(--muted)" fontSize="11">Band: middle half · line: median</text>
+      <text x="30" y="104" fill="var(--muted)" fontSize="11">Band: middle half · line: median</text>
       <text x="272" y="104" textAnchor="middle" fill="var(--accent)" fontSize="11" fontWeight="700">This token</text>
     </svg>
   );
