@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { isValidMint } from "@/lib/format";
 
@@ -19,6 +19,7 @@ export function SearchForm({
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,14 +35,16 @@ export function SearchForm({
     }
 
     setError(null);
-    router.push(`/token/${mint}`);
+    startTransition(() => {
+      router.push(`/token/${mint}`);
+    });
   }
 
   const errorId = `${id}-error`;
   const helpId = `${id}-help`;
 
   return (
-    <form className={`${styles.form} ${variant === "compact" ? styles.compact : ""}`} onSubmit={submit} noValidate>
+    <form className={`${styles.form} ${variant === "compact" ? styles.compact : styles.hero}`} onSubmit={submit} noValidate>
       <label className={styles.label} htmlFor={id}>
         Solana mint address
       </label>
@@ -55,7 +58,7 @@ export function SearchForm({
             setValue(event.target.value);
             if (error) setError(null);
           }}
-          placeholder="Paste a token mint"
+          placeholder={variant === "hero" ? "Paste a Solana token address..." : "Paste a token mint"}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
@@ -63,8 +66,18 @@ export function SearchForm({
           aria-invalid={error !== null}
           aria-describedby={error ? errorId : helpId}
         />
-        <button className={styles.button} type="submit" title="Analyse this mint" aria-label="Analyse this mint">
-          Analyse a token
+        <button
+          className={styles.button}
+          type="submit"
+          title="Analyse this mint"
+          aria-label={pending ? "Analysing token" : "Analyse this mint"}
+          aria-busy={pending}
+          disabled={pending}
+        >
+          <span>{pending ? "Analysing…" : "Analyse a token"}</span>
+          <svg className={styles.arrow} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M2 8h11M9 3.5 13.5 8 9 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       </div>
       {error ? (

@@ -132,3 +132,83 @@
   .footerInner { grid-template-columns: 1fr; }
   .inner { gap: 12px 16px; }
 }
+
+/* Paper edition chrome — the landing page only. Colours come from .paper. */
+.paperHeader {
+  background: rgba(244, 241, 231, 0.82);
+  border-bottom: 1px solid rgba(28, 30, 24, 0.12);
+  -webkit-backdrop-filter: blur(14px) saturate(1.05);
+  backdrop-filter: blur(14px) saturate(1.05);
+}
+
+.paperHeader .inner {
+  min-height: 76px;
+}
+
+.paperHeader .brandText {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.paperHeader .nav {
+  gap: 32px;
+}
+
+.paperHeader .nav a {
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+  text-underline-offset: 5px;
+}
+
+.paperHeader .nav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.paperHeader .headerCta {
+  padding: 11px 20px;
+  background: var(--ink);
+  border-color: var(--ink);
+  border-radius: 6px;
+  color: var(--bg);
+}
+
+.paperHeader .headerCta:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.paperFooter {
+  background: var(--surface-soft);
+}
+
+.paperFooter .footerLogo {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 400;
+}
+
+.paperFooter .footerNav h2,
+.paperFooter .footerNote h2 {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+
+.paperFooter .footerNav a {
+  text-underline-offset: 4px;
+}
+
+.paperFooter .footerNav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+@media (max-width: 800px) {
+  .paperHeader .inner { min-height: 64px; }
+  .paperHeader .headerCta { padding: 9px 14px; font-size: 13px; }
+  .paperHeader .brandText { font-size: 26px; }
+}

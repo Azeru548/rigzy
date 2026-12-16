@@ -1,14 +1,17 @@
 .panel {
+  container-type: inline-size;
   border-top: 1px solid var(--line);
 }
 
 .row {
   display: grid;
-  grid-template-columns: 120px 1fr;
+  grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
   gap: 24px;
   padding: 24px 0;
   border-bottom: 1px solid var(--line);
 }
+
+.row > * { min-width: 0; }
 
 .rowHead {
   display: flex;
@@ -31,6 +34,8 @@
   gap: 12px 36px;
 }
 
+.scoreRow > * { min-width: 0; max-width: 100%; }
+
 .percentile {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -50,8 +55,10 @@
 
 .quartiles {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 10px 24px;
   margin: 0;
+  min-width: 0;
 }
 
 .quartiles div { display: flex; flex-direction: column; gap: 2px; }
@@ -146,6 +153,12 @@
 }
 
 .meta { margin-top: 9px; font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 72ch; }
+
+/* A narrow host, such as a key-finding column, stacks the row and head. */
+@container (max-width: 560px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .rowHead { flex-direction: row; align-items: center; justify-content: space-between; }
+}
 
 @media (max-width: 640px) {
   .row { grid-template-columns: 1fr; gap: 12px; padding: 20px 0; }

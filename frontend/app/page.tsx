@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HeroVideo } from "@/components/HeroVideo";
 import { MetricTile } from "@/components/MetricTile";
 import { SearchForm } from "@/components/SearchForm";
 import { CohortDiagram, ClockDiagram, PoolDiagram, VolumeDiagram } from "@/components/VisualAssets";
@@ -65,18 +66,18 @@ function VolumeBars({ metrics }: { metrics: TokenMetrics }) {
         role="img"
         aria-label={`Bar chart of daily trading volume: day 1 is ${usd(v1)}, day 7 is ${usd(v7)}.`}
       >
-        <line x1="12" y1="100" x2="308" y2="100" stroke="#2a2f26" strokeWidth="1" />
-        <rect x="66" y={100 - h1} width="68" height={h1} rx="4" fill="#b7f36b">
+        <line x1="12" y1="100" x2="308" y2="100" stroke="var(--line-strong)" strokeWidth="1" />
+        <rect x="66" y={100 - h1} width="68" height={h1} rx="3" fill="var(--accent)">
           <title>{`Day 1: ${usd(v1)}`}</title>
         </rect>
-        <rect x="186" y={100 - h7} width="68" height={h7} rx="4" fill="#4a5442">
+        <rect x="186" y={100 - h7} width="68" height={h7} rx="3" fill="#c7c2b1">
           <title>{`Day 7: ${usd(v7)}`}</title>
         </rect>
-        <text x="100" y="116" textAnchor="middle" fill="#9ba48f" fontSize="11">Day 1</text>
-        <text x="220" y="116" textAnchor="middle" fill="#9ba48f" fontSize="11">Day 7</text>
-        <text x="100" y={94 - h1} textAnchor="middle" fill="#e5e9df" fontSize="12" fontWeight="700">{usd(v1)}</text>
-        <text x="220" y={94 - h7} textAnchor="middle" fill="#e5e9df" fontSize="12" fontWeight="700">{usd(v7)}</text>
-        <text x="12" y="10" fill="#9ba48f" fontSize="10">USD volume</text>
+        <text x="100" y="116" textAnchor="middle" fill="var(--muted)" fontSize="11">Day 1</text>
+        <text x="220" y="116" textAnchor="middle" fill="var(--muted)" fontSize="11">Day 7</text>
+        <text x="100" y={94 - h1} textAnchor="middle" fill="var(--ink)" fontSize="12" fontWeight="700">{usd(v1)}</text>
+        <text x="220" y={94 - h7} textAnchor="middle" fill="var(--ink)" fontSize="12" fontWeight="700">{usd(v7)}</text>
+        <text x="12" y="10" fill="var(--muted)" fontSize="10">USD volume</text>
       </svg>
     </div>
   );
@@ -86,106 +87,171 @@ export default async function HomePage() {
   const preview = await loadPreview();
 
   return (
-    <main>
-      <section className={`shell ${styles.hero}`} id="analyse">
-        <div className={styles.heroGrid}>
-          <div>
-            <h1 className={styles.title}>A launch is only evidence when you can compare it.</h1>
-            <p className={styles.lede}>
-              Rigzy finds a token&apos;s canonical launch pool, measures price and activity from the
-              launch hour, and compares it with launches of the same age. It shows the value, the
-              sample size, and the reason when a value does not exist.
-            </p>
-            <div className={styles.heroActions}>
-              <Link href="#how-it-works" className={styles.primaryCta}>
-                See how it works
-              </Link>
-              <Link href="#methodology" className={styles.secondaryCta}>
-                Read the method
-              </Link>
-            </div>
-            <div className={styles.search}>
-              <SearchForm autoFocus />
-            </div>
+    <main className={styles.page}>
+      <section className={styles.hero} id="analyse" aria-labelledby="hero-title">
+        <div className={styles.heroMedia} aria-hidden="true">
+          <HeroVideo className={styles.heroVideo} />
+          <div className={styles.heroVeil} />
+        </div>
+
+        <div className={`shell ${styles.heroInner}`}>
+          <h1 id="hero-title" className={styles.headline}>
+            <span className={styles.headlineLine}>Less hype.</span>
+            <span className={`${styles.headlineLine} ${styles.headlineItalic}`}>More evidence.</span>
+          </h1>
+          <p className={styles.heroLede}>
+            Understand how Solana launches actually perform. Compare early market behaviour
+            against launches at the same stage.
+          </p>
+          <div className={styles.heroSearch}>
+            <SearchForm variant="hero" />
           </div>
+          <p className={styles.heroSample}>
+            Or start with the live sample: <Link href={`/token/${BONK_MINT}`}>BONK report</Link>
+          </p>
+        </div>
 
-          <aside className={`${styles.preview} rise`} aria-label="Live BONK sample report preview">
-            <div className={styles.previewBar}>
-              <span className={styles.previewBrand}>Rigzy report preview</span>
-              <span className={styles.previewLive}>Live public API data</span>
-            </div>
-            {preview ? (
-              <>
-                <div className={styles.previewBody}>
-                  <div className={styles.previewHead}>
-                    <div>
-                      <p className={styles.previewSymbol}>{preview.token.token.symbol ?? "BONK"}</p>
-                      <p className={styles.previewName}>
-                        {preview.token.token.name ?? "Bonk"} · launched{" "}
-                        {formatDateUtc(preview.token.token.launch_at)} · age{" "}
-                        {formatAge(preview.token.token.age_seconds)}
-                      </p>
-                    </div>
-                    <span className={styles.previewBadge}>
-                      {preview.token.history.complete ? "History complete" : "History incomplete"}
-                    </span>
-                  </div>
-
-                  <VolumeBars metrics={preview.metrics} />
-                  <p className={styles.previewReading}>
-                    {volumeInterpretation(preview.metrics, preview.token.token.launch_ts)}
-                  </p>
-
-                  <div className={styles.previewGrid}>
-                    <MetricTile
-                      label="Volume decay, day 7 vs day 1"
-                      metric={preview.metrics.volume_decay.metric}
-                      tone="neutral"
-                    />
-                    <MetricTile
-                      label="Largest fall from a peak"
-                      metric={preview.metrics.max_drawdown.metric}
-                    />
-                    <MetricTile
-                      label="Time to the highest close"
-                      metric={preview.metrics.time_to_peak.metric}
-                      tone="neutral"
-                    />
-                    <MetricTile
-                      label="Price change, 1 hour"
-                      metric={preview.metrics.price_change.horizons["1h"]}
-                    />
-                  </div>
-                  <p className={styles.previewChartTitle} style={{ marginTop: 18 }}>
-                    {formatCount(preview.token.pools.total)} known pools · canonical pool{" "}
-                    {preview.token.canonical_pool?.dex ?? "not resolved"}
-                  </p>
-                </div>
-                <div className={styles.previewFoot}>
-                  <Link href={`/token/${BONK_MINT}`}>Open the full BONK report</Link>
-                  <DataAttribution className={styles.previewAttribution} />
-                </div>
-              </>
-            ) : (
-              <div className={styles.previewBody}>
-                <p className={styles.previewChartTitle}>Live preview is not available.</p>
-                <p className={styles.previewReading}>
-                  The Rigzy API did not answer when this page was built. No sample values are shown
-                  in place of real data.
-                </p>
-                <div className={styles.previewFoot}>
-                  <Link href={`/token/${BONK_MINT}`}>Try the BONK report</Link>
-                  <DataAttribution className={styles.previewAttribution} />
-                </div>
-              </div>
-            )}
-          </aside>
+        <div className={styles.heroIndexBar}>
+          <div className={`shell ${styles.heroIndex}`}>
+            <span>Canonical launch pool</span>
+            <span>Same-age cohorts</span>
+            <span>Every value carries its status</span>
+          </div>
         </div>
       </section>
 
-      <hr className="rule" />
+      <section className={`shell ${styles.capabilities}`} aria-labelledby="capabilities-title">
+        <div className={styles.capabilitiesHead}>
+          <h2 id="capabilities-title" className={styles.h2}>
+            What Rigzy does
+          </h2>
+          <p>
+            One measured view of a Solana launch: where it started, how it traded, and how it
+            compares with launches at the same stage.
+          </p>
+        </div>
+        <ol className={styles.capabilityGrid}>
+          <li>
+            <span className={styles.capabilityIndex} aria-hidden="true">01</span>
+            <h3>Token discovery</h3>
+            <p>Enter any Solana mint. Rigzy finds the launch, resolves its pools and reports what it found.</p>
+          </li>
+          <li>
+            <span className={styles.capabilityIndex} aria-hidden="true">02</span>
+            <h3>Liquidity pool resolution</h3>
+            <p>The earliest usable pool becomes the canonical launch pool. Other pools stay in a separate cross-pool view.</p>
+          </li>
+          <li>
+            <span className={styles.capabilityIndex} aria-hidden="true">03</span>
+            <h3>Early price and volume performance</h3>
+            <p>Price change at 1, 6, 24 hours and 7 days, plus day 7 trading volume against day 1.</p>
+          </li>
+          <li>
+            <span className={styles.capabilityIndex} aria-hidden="true">04</span>
+            <h3>Trading activity and inactivity</h3>
+            <p>Rolling buys and sells, unique traders, and the hours in the first day with zero volume.</p>
+          </li>
+          <li>
+            <span className={styles.capabilityIndex} aria-hidden="true">05</span>
+            <h3>Historical launch comparisons</h3>
+            <p>Outcomes ranked against launches at the same age, with the peer count and comparison level stated.</p>
+          </li>
+        </ol>
+      </section>
 
-      <section className={`shell ${styles.problem}`} aria-labelledby="problem">
+      <section className={`shell ${styles.sample}`} aria-labelledby="sample-title">
+        <div className={styles.sampleIntro}>
+          <h2 id="sample-title" className={styles.h2}>
+            A real report, not a mockup.
+          </h2>
+          <p>
+            BONK, measured from its earliest launch pool, with the sample size and status behind
+            each value. The same report opens for any mint you enter.
+          </p>
+          <Link className={styles.textLink} href={`/token/${BONK_MINT}`}>
+            Open the full BONK report
+            <span aria-hidden="true"> →</span>
+          </Link>
+        </div>
+
+        <aside className={`${styles.preview} rise`} aria-label="Live BONK sample report preview">
+          <div className={styles.previewBar}>
+            <span className={styles.previewBrand}>Rigzy report preview</span>
+            <span className={styles.previewLive}>Live public API data</span>
+          </div>
+          {preview ? (
+            <>
+              <div className={styles.previewBody}>
+                <div className={styles.previewHead}>
+                  <div>
+                    <p className={styles.previewSymbol}>{preview.token.token.symbol ?? "BONK"}</p>
+                    <p className={styles.previewName}>
+                      {preview.token.token.name ?? "Bonk"} · launched{" "}
+                      {formatDateUtc(preview.token.token.launch_at)} · age{" "}
+                      {formatAge(preview.token.token.age_seconds)}
+                    </p>
+                  </div>
+                  <span className={styles.previewBadge}>
+                    {preview.token.history.complete ? "History complete" : "History incomplete"}
+                  </span>
+                </div>
+
+                <VolumeBars metrics={preview.metrics} />
+                <p className={styles.previewReading}>
+                  {volumeInterpretation(preview.metrics, preview.token.token.launch_ts)}
+                </p>
+
+                <div className={styles.previewGrid}>
+                  <MetricTile
+                    bare
+                    label="Volume decay, day 7 vs day 1"
+                    metric={preview.metrics.volume_decay.metric}
+                    tone="neutral"
+                  />
+                  <MetricTile
+                    bare
+                    label="Largest fall from a peak"
+                    metric={preview.metrics.max_drawdown.metric}
+                  />
+                  <MetricTile
+                    bare
+                    label="Time to the highest close"
+                    metric={preview.metrics.time_to_peak.metric}
+                    tone="neutral"
+                  />
+                  <MetricTile
+                    bare
+                    label="Price change, 1 hour"
+                    metric={preview.metrics.price_change.horizons["1h"]}
+                  />
+                </div>
+                <p className={styles.previewPools}>
+                  {formatCount(preview.token.pools.total)} known pools · canonical pool{" "}
+                  {preview.token.canonical_pool?.dex ?? "not resolved"}
+                </p>
+              </div>
+              <div className={styles.previewFoot}>
+                <Link href={`/token/${BONK_MINT}`}>Open the full BONK report</Link>
+                <DataAttribution className={styles.previewAttribution} />
+              </div>
+            </>
+          ) : (
+            <div className={styles.previewBody}>
+              <p className={styles.previewChartTitle}>Live preview is not available.</p>
+              <p className={styles.previewReading}>
+                The Rigzy API did not answer when this page was built. No sample values are shown
+                in place of real data.
+              </p>
+              <div className={styles.previewFoot}>
+                <Link href={`/token/${BONK_MINT}`}>Try the BONK report</Link>
+                <DataAttribution className={styles.previewAttribution} />
+              </div>
+            </div>
+          )}
+        </aside>
+      </section>
+
+      <section className={`shell ${styles.section}`} aria-labelledby="problem">
         <h2 id="problem" className={styles.h2}>
           One number is not a launch analysis.
         </h2>
@@ -214,7 +280,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className={`shell ${styles.features}`} id="how-it-works" aria-labelledby="how-it-works-title">
+      <section
+        className={`shell ${styles.section}`}
+        id="how-it-works"
+        aria-labelledby="how-it-works-title"
+      >
         <h2 id="how-it-works-title" className={styles.h2}>
           How Rigzy measures a launch
         </h2>
@@ -227,10 +297,12 @@ export default async function HomePage() {
                 pools is a separate, labelled view and is never folded into a single-pool metric.
               </p>
             </div>
-            <div className={styles.spark}>
+            <figure className={styles.spark}>
               <PoolDiagram />
-              <p>Many pools can exist for one mint. The earliest canonical pool is the measured one.</p>
-            </div>
+              <figcaption>
+                Many pools can exist for one mint. The earliest canonical pool is the measured one.
+              </figcaption>
+            </figure>
           </article>
 
           <article className={styles.feature}>
@@ -242,10 +314,12 @@ export default async function HomePage() {
                 as not yet available.
               </p>
             </div>
-            <div className={styles.spark}>
+            <figure className={styles.spark}>
               <ClockDiagram />
-              <p>Every horizon shares the same open. A bucket that has not closed stays missing.</p>
-            </div>
+              <figcaption>
+                Every horizon shares the same open. A bucket that has not closed stays missing.
+              </figcaption>
+            </figure>
           </article>
 
           <article className={styles.feature}>
@@ -256,10 +330,12 @@ export default async function HomePage() {
                 incomplete, the decay ratio is not computed.
               </p>
             </div>
-            <div className={styles.spark}>
+            <figure className={styles.spark}>
               <VolumeDiagram />
-              <p>Day 7 volume divided by day 1 volume shows whether activity faded or held.</p>
-            </div>
+              <figcaption>
+                Day 7 volume divided by day 1 volume shows whether activity faded or held.
+              </figcaption>
+            </figure>
           </article>
 
           <article className={styles.feature}>
@@ -271,15 +347,21 @@ export default async function HomePage() {
                 percentile. Below 20 comparable launches, no percentile is published.
               </p>
             </div>
-            <div className={styles.spark}>
+            <figure className={styles.spark}>
               <CohortDiagram />
-              <p>The band shows the middle half of peers. The line marks the peer median.</p>
-            </div>
+              <figcaption>
+                The band shows the middle half of peers. The line marks the peer median.
+              </figcaption>
+            </figure>
           </article>
         </div>
       </section>
 
-      <section className={`shell ${styles.steps}`} id="benchmarking" aria-labelledby="benchmarking-title">
+      <section
+        className={`shell ${styles.section}`}
+        id="benchmarking"
+        aria-labelledby="benchmarking-title"
+      >
         <h2 id="benchmarking-title" className={styles.h2}>
           How the benchmark works
         </h2>
@@ -314,7 +396,11 @@ export default async function HomePage() {
         </ol>
       </section>
 
-      <section className={`shell ${styles.method}`} id="methodology" aria-labelledby="methodology-title">
+      <section
+        className={`shell ${styles.section}`}
+        id="methodology"
+        aria-labelledby="methodology-title"
+      >
         <div className={styles.methodHead}>
           <h2 id="methodology-title" className={styles.h2}>
             What this is not

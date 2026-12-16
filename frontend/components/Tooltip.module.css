@@ -28,9 +28,9 @@
   line-height: 1.45;
   text-align: left;
   white-space: normal;
-  opacity: 0;
+  /* Closed bubbles stay out of layout so they add no page overflow. */
+  display: none;
   pointer-events: none;
-  transition: opacity 160ms ease, transform 160ms ease;
   z-index: 40;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
 }
@@ -54,7 +54,7 @@
 .wrap:hover .bubble,
 .wrap:focus-visible .bubble,
 .wrap:focus-within .bubble {
-  opacity: 1;
+  display: block;
 }
 
 .alignStart:hover .bubble,
