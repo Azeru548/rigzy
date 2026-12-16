@@ -1,4 +1,9 @@
-.page { overflow: clip; }
+.page {
+  --header-h: 92px;
+  overflow: clip;
+  /* Pull the hero under the header so the artwork starts at the top of the page. */
+  margin-top: calc(var(--header-h) * -1);
+}
 
 /* ------------------------------------------------------------------ Hero */
 
@@ -6,7 +11,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: clamp(620px, calc(100svh - 76px), 900px);
+  min-height: clamp(680px, 100svh, 980px);
 }
 
 .heroMedia {
@@ -24,6 +29,9 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+  /* Slight softening over the koi artwork; scale hides any blurred edge. */
+  filter: blur(2px);
+  transform: scale(1.02);
 }
 
 /* Readability scrim: the koi stays clear at the edges, the type sits on open paper. */
@@ -61,7 +69,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding-top: 56px;
+  padding-top: calc(var(--header-h) + 56px);
   padding-bottom: 64px;
 }
 
@@ -590,6 +598,10 @@
   .methodHead { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 800px) {
+  .page { --header-h: 82px; }
+}
+
 @media (max-width: 760px) {
   /* Mobile: the koi becomes a full-width plate between the hero copy and the page. */
   .hero { min-height: 0; }
@@ -609,7 +621,7 @@
 
   .heroInner {
     order: 1;
-    padding-top: 48px;
+    padding-top: calc(var(--header-h) + 48px);
     padding-bottom: 40px;
   }
 
